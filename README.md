@@ -27,6 +27,12 @@ Already installed? Run `codex plugin marketplace upgrade komdosh-architect` and 
 
 Use `$komdosh-architecture:komdosh-design` for the detailed workflows. The development plugin still includes the shorter `$komdosh-architect:komdosh-design` skill.
 
+### Optional engineering standards plugin
+
+[Komdosh Developer](plugins/komdosh-developer) provides [engineering standards](plugins/komdosh-developer/skills/engineering-standards/SKILL.md) for implementation and review across technology stacks. Use `$komdosh-developer:engineering-standards` to check change impact, API and event compatibility, data migrations, verification, release safety and data protection.
+
+You can install it independently of the other plugins. After adding or upgrading the marketplace, run `codex plugin add komdosh-developer@komdosh-architect` and open a fresh chat.
+
 ## How it works
 
 | Stage | What you get |

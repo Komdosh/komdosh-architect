@@ -1,0 +1,7 @@
+# Verification and observability
+
+- Reproduce a defect on the relevant revision where possible; add a check that fails for the original behavior. Assert externally observable outcomes, not incidental implementation. Use controlled time, IDs, fixtures and dependencies when nondeterminism obscures results.
+- Choose the smallest test that proves each property. A boundary test should exercise the real behavior where doubles cannot prove it, such as persistence semantics, protocol compatibility or authorization. Cover failure, retry and recovery paths when relevant. Treat intermittent failures as unresolved evidence rather than accepting a green rerun alone.
+- For manual acceptance, record stable scenario IDs, fixture prerequisites, expected outcomes, cleanup and evidence. Preserve checked results only when the scenario and acceptance revision are unchanged; carry other evidence as history, not a pass.
+- Distinguish tests run, skipped, blocked and not applicable. Record exact candidate revision or build, target environment, scenario result and relevant artifact. Check the user entry point when the task is end-to-end; a healthy process or green build proves less.
+- Emit operational signals that answer a decision: latency, errors, volume, saturation, freshness or correctness as appropriate. Separate internal activity from user-visible outcomes; absence of telemetry is not a zero. Bound metric dimensions and correlate failures without putting private values into logs, labels or traces. Alert only when someone should act and say what to check.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Standards"
+  short_description: "Apply engineering checks without stack assumptions."
+  default_prompt: "Use $komdosh-developer:engineering-standards to review the risks and verification for this change."

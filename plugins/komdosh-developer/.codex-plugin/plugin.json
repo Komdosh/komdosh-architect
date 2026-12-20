@@ -1,0 +1,33 @@
+{
+  "name": "komdosh-developer",
+  "version": "1.0.0",
+  "description": "Stack-neutral engineering standards for implementation, review and release readiness.",
+  "author": {
+    "name": "Architecture Tools"
+  },
+  "homepage": "https://github.com/Komdosh/komdosh-architect",
+  "repository": "https://github.com/Komdosh/komdosh-architect",
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "compatibility",
+    "testing",
+    "release-safety"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Komdosh Developer",
+    "shortDescription": "Apply stack-neutral engineering standards.",
+    "longDescription": "Focused review and verification guidance for dependency impact, contracts, data changes, async effects and releases. Uses the workspace tooling without imposing a stack or an orchestrator.",
+    "developerName": "Architecture Tools",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Use $komdosh-developer:engineering-standards to review the risks and verification for this change."
+    ],
+    "brandColor": "#2563EB"
+  }
+}
