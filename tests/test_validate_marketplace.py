@@ -31,6 +31,25 @@ class MarketplaceTests(unittest.TestCase):
             self.assertIn(expected_error, result.stdout)
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_standalone_architecture_can_be_discovered_separately(self):
+        manifest = json.loads((self.root / ".agents/plugins/marketplace.json").read_text())
+        entries = {entry["name"]: entry for entry in manifest["plugins"]}
+        self.assertEqual(entries["komdosh-architect"]["policy"]["installation"],
+                         "INSTALLED_BY_DEFAULT")
+        architecture = entries["komdosh-architecture"]
+        self.assertEqual(architecture["policy"]["installation"], "AVAILABLE")
+        plugin = self.root / architecture["source"]["path"]
+        self.assertEqual([p.parent.name for p in (plugin / "skills").rglob("SKILL.md")],
+                         ["komdosh-design"])
+        self.assertFalse(list(plugin.rglob("install_roles.py")))
+        self.validate()
+
+    def test_restored_architecture_workflow_must_ship(self):
+        index = (self.root / "plugins/komdosh-architecture/skills/komdosh-design/references"
+                 / "workflows/architecture-domain-modeler/index.md")
+        index.unlink()
+        self.validate("architecture-domain-modeler/index.md")
+
     def test_linked_claims_helper_must_ship(self):
         script = self.plugin / "skills/komdosh-orchestrate/scripts/session_claims.py"
         script.unlink()

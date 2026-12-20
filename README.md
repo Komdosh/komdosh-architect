@@ -21,6 +21,12 @@ Open a fresh Codex chat in your project. To hand off implementation, start the r
 
 Already installed? Run `codex plugin marketplace upgrade komdosh-architect` and install the plugin again. See [workspace setup](docs/workflow.md) for optional named roles and parallel-session coordination.
 
+### Optional architecture plugin
+
+[Komdosh Architecture](plugins/komdosh-architecture) provides [14 detailed design and review workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md). You can install it on its own or alongside the development plugin. After adding or upgrading the marketplace, run `codex plugin add komdosh-architecture@komdosh-architect` and open a fresh chat.
+
+Use `$komdosh-architecture:komdosh-design` for the detailed workflows. The development plugin still includes the shorter `$komdosh-architect:komdosh-design` skill.
+
 ## How it works
 
 | Stage | What you get |
