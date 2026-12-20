@@ -1,4 +1,4 @@
-![Komdosh Architect. A development workflow for Codex. Plan, build, verify.](docs/assets/komdosh-architect-social.png)
+![Komdosh plugins for Codex. Architect builds and verifies changes, Architecture designs systems, and Developer reviews code.](docs/assets/komdosh-architect-social.png)
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
