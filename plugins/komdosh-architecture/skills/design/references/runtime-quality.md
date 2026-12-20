@@ -4,6 +4,7 @@
 
 - Define named workload scenarios with normal, peak, burst, growth, degraded, and recovery conditions as relevant.
 - Show formulas, units, ranges, and assumptions for traffic, concurrency, throughput, payload size, storage growth, retention, and background work. Avoid false precision.
+- Estimate mean concurrency from throughput and mean residence time at the same stable boundary. Queue drain time is backlog divided by spare throughput only when service capacity exceeds arrivals.
 - Identify saturation points across compute, memory, pools, queues, databases, caches, storage, networks, and external quotas.
 - Tie scaling units and capacity headroom to observable signals. Recommend an optimization only when a scenario or bottleneck justifies it.
 
@@ -15,12 +16,12 @@
 - Specify scaling signals and limits, quotas, worker concurrency, queue backlogs, external limits, and cost guardrails.
 - Cover rollout, rollback, compatibility and migration order, feature control, release gates, and support during change.
 - Derive availability, degradation, failover, backup/restore, RPO, RTO, and disaster-recovery testing from requirements. Name the recovery owner.
-- Keep configuration separate from secrets; state ownership, delivery, rotation, revocation, and restart/reload behavior when relevant. Produce manifests or infrastructure code only when requested.
+- Keep configuration separate from secrets; state ownership, delivery, rotation, revocation, and restart/reload behavior when relevant.
 
 ## Observability and incident support
 
 - Start from critical user journeys, service responsibilities, dependencies, and failure modes.
-- Define SLIs and SLOs in terms of user-visible success, latency, correctness, freshness, availability, or durability. State the measurement window and error-budget consequence where useful.
+- Define SLIs and SLOs in terms of user-visible success, latency, correctness, freshness, availability, or durability. Specify the eligible population, window, missing-data behavior and error-budget consequence.
 - Assign the minimum useful logs, metrics, traces, events, and correlation identifiers to each failure mode. Avoid secrets and unnecessary personal data.
 - Use an actionable error taxonomy: stable category/code, safe message, retryability, correlation, owner, and diagnostic context.
 - Alerts need a symptom, threshold or anomaly condition, severity, owner, response, runbook, and noise control. Dashboards should support a concrete operational question.

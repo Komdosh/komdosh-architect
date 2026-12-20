@@ -16,6 +16,10 @@ Require at least one of:
 
 If this is a greenfield system, state that no migration is known and still consider future import/export needs.
 
+## Cutover test
+
+Trace a concurrent update or deletion during backfill. Show how a retry resumes from a checkpoint without overwriting newer state or resurrecting deleted records. Identify the authoritative writer in each phase, how partial writes are repaired, and how to reconcile values and lag before switching readers. State when rollback needs data repair or a forward fix.
+
 ## Migration Concerns
 
 Identify:

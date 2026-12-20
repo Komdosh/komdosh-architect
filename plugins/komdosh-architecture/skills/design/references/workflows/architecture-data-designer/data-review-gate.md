@@ -35,21 +35,9 @@ Also check:
 - diagram consistency
 - stage discipline
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- main ideas and decisions are visible first
-- wording is plain and compact
-- details support nearby points instead of hiding them
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long prose, or scattered details make the document hard to use.
-
 ## Blockers
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
 - central data has no authoritative owner
 - multiple components write the same authoritative data without an explicit decision
@@ -61,20 +49,4 @@ Treat these as blockers:
 - diagrams contradict the written ownership model
 - output jumps to physical database, table, index, partition, or storage-product design
 
-## Output
-
-Return either:
-
-```text
-SOURCE: pass
-Data readiness: pass
-```
-
-or:
-
-```text
-SOURCE: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-When the user asks to improve the data design, provide the corrected section or full revised data-design brief.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

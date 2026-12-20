@@ -23,7 +23,8 @@ Use simple formulas:
 - `raw storage = record count * average record size`
 - `retained storage = daily storage * retention days`
 - `replicated storage = retained storage * replication/copy factor`
-- `bandwidth = message size * message count`
+- `transfer bytes = average bytes per message * message count`
+- `mean bandwidth (bits/s) = transfer bytes * 8 / elapsed seconds` for the chosen window, including protocol overhead and retries when sizing a link
 - `log volume = requests * average log bytes`
 
 Include overhead ranges when physical storage is unknown.

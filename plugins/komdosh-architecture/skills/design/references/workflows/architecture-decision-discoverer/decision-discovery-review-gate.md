@@ -21,30 +21,18 @@ Use `DECIDE`:
 
 | Check | Question |
 |-------|----------|
-| `D` Discovery | Were local files, related repos, MCP/RAG, memory, and AI context sources considered when available? |
+| `D` Discovery | Were relevant authorized sources checked and gaps disclosed? |
 | `E` Evidence | Are ADRs, notes, paths, tools, statuses, and confidence levels clear? |
 | `C` Constraints | Are accepted decisions, consequences, rejected alternatives, and revisit triggers extracted? |
 | `I` Inference control | Are confirmed facts separated from assumptions, memory-derived context, and inferred implications? |
 | `D` Drift | Are conflicts between current work and existing decisions called out? |
 | `E` Exclusion | Is ADR writing, updating, approving, or superseding kept out of scope? |
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- main ideas and decisions are visible first
-- wording is plain and compact
-- details support nearby points instead of hiding them
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long prose, or scattered details make the brief hard to use.
-
 ## Blockers
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
-- likely ADR source was not searched or source coverage is hidden
+- an available in-scope source was overlooked or a material gap is hidden
 - ADR status is missing when it affects constraints
 - memory-derived or inferred context is presented as confirmed ADR fact
 - accepted decision is ignored or contradicted
@@ -54,20 +42,4 @@ Treat these as blockers:
 - plugin writes, edits, approves, supersedes, renames, or deletes ADRs
 - temporary notes are treated as official decision records
 
-## Output
-
-Return either:
-
-```text
-DECIDE: pass
-Decision discovery readiness: pass
-```
-
-or:
-
-```text
-DECIDE: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-When the user asks to improve the decision discovery result, provide the corrected section or full revised decision-context brief.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

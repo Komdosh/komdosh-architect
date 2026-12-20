@@ -1,6 +1,6 @@
 {
   "name": "komdosh-developer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Apply engineering standards while implementing, testing and reviewing code in one Codex chat.",
   "author": {
     "name": "Architecture Tools"
@@ -23,6 +23,7 @@
     "category": "Developer Tools",
     "capabilities": [
       "Read",
+      "Write",
       "Interactive"
     ],
     "defaultPrompt": [

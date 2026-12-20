@@ -1,6 +1,6 @@
 # Detailed architecture workflows
 
-Open only the workflow that answers the question, and only the linked steps needed. These are design and review references: do not create external work items, implement changes or deploy as part of this skill. Follow the active project rules and use current evidence rather than treating historical guidance as project policy.
+Choose the topic that resolves the decision. Open only relevant links. Step outputs are examples for focused analysis. Return one concise answer in the requested format. Apply review checks to the requested scope and distinguish missing evidence from failure. Keep reviews read-only. These references never authorize implementation, tracker changes or delivery.
 
 - [Architecture interview and decision framing](architect-interviewer/index.md)
 - [Data stores, schema and consistency](architecture-data-designer/index.md)

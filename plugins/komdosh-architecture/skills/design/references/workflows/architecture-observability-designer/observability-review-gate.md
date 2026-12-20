@@ -34,21 +34,9 @@ Also check:
 - diagrams match written signal ownership and flow
 - vendor/tool implementation details are deferred when architecture decisions are still the goal
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- main ideas and decisions are visible first
-- wording is plain and compact
-- details support nearby points instead of hiding them
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long prose, or scattered details make the document hard to use.
-
 ## Blockers
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
 - critical user journey has no health signal or SLI
 - SLO or alert is defined without owner, action, or user-impact rationale
@@ -61,20 +49,4 @@ Treat these as blockers:
 - diagrams contradict written signal flow, ownership, or alert path
 - output jumps to vendors, collectors, agents, SDKs, dashboard JSON, alert-rule syntax, Terraform, Kubernetes, or code instrumentation before architecture decisions are sound
 
-## Output
-
-Return either:
-
-```text
-SIGNAL: pass
-Observability readiness: pass
-```
-
-or:
-
-```text
-SIGNAL: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-When the user asks to improve the observability design, provide the corrected section or full revised observability-architecture brief.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

@@ -61,18 +61,6 @@ Then run human-presentation checks:
 | Label clearance | Do labeled connectors have enough empty space, or should blocks be moved apart before delivery? |
 | Visual balance | Does the diagram avoid cramped regions, awkward empty areas, and distracting edge tangles? |
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- the diagram purpose is visible first
-- wording is plain and compact
-- labels and notes support nearby diagram elements instead of hiding the main view
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long notes, or scattered details make the diagram hard to use.
-
 ## Findings
 
 Classify issues:
@@ -81,12 +69,11 @@ Classify issues:
 - `Major`: the diagram is hard to understand without source text.
 - `Minor`: the diagram is understandable but can be cleaner.
 
-## Fix Bias
+## Blockers
 
-When possible, fix the diagram directly.
-Do not return a long critique when a small layout, label, or edge change solves the issue.
+Keep review-only work read-only. Edit the diagram only when requested, then check the revised artifact.
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
 - invented source-of-truth ownership, stores, queues, protocols, or service boundaries
 - scope expansion hidden inside the diagram
@@ -102,21 +89,4 @@ Treat these as blockers:
 - connection labels overlapping or touching blocks, group borders, arrowheads, or other labels
 - diagram too cramped, overlapped, or visually unpolished to show to a human reviewer
 
-## Output
-
-Return either:
-
-```text
-SCHEMA: pass
-Architecture fit: pass
-Presentation: pass
-```
-
-or:
-
-```text
-SCHEMA: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-Then provide the corrected diagram when the user asked for an artifact.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

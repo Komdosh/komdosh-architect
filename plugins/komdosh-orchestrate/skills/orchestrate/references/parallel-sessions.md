@@ -1,48 +1,49 @@
 # Parallel implementation sessions
 
-Use one root chat per task. The root owns the claims and passes paths and constraints to its agents. Workers report completion to the root. All participating chats must select the same absolute SQLite registry on local disk. Use the workspace's designated path. For a single Git repository with no override, use `komdosh-claims.sqlite3` inside the absolute Git common directory (`git rev-parse --path-format=absolute --git-common-dir`). Without Git or a configured registry, the 2.2-compatible fallback is `.scratch/komdosh-claims.sqlite3` under the canonical project root. Resolve this once per run so nested working directories use the same path. Independent clones or multi-repository projects need one agreed registry. On an access error, resolve access to that registry before making shared changes.
-
 ## Claim the task
 
-Call [session_claims.py](../scripts/session_claims.py) from its installed location. Only the root manipulates claims. A worker receiving the original request as context executes its assigned item in the supplied worktree. The default owner is the root shell's CODEX_THREAD_ID. If it is unavailable, generate a fresh UUID once, keep it in this chat and supply it with `--owner` on every call. Reuse an identity only when resuming its own run.
+Each task has one root chat. Only the root calls [session_claims.py](../scripts/session_claims.py) from its installed location. Pass workers the assigned worktree and constraints. Use the root shell's CODEX_THREAD_ID or, if absent, supply one fresh UUID with `--owner` on every call. Reuse an identity only to resume its own run.
+
+Resolve one absolute SQLite path on local disk. Follow the workspace override. For one Git repository default to `komdosh-claims.sqlite3` in `git rev-parse --path-format=absolute --git-common-dir`. Outside Git default to `.scratch/komdosh-claims.sqlite3` under the canonical project root. Independent clones and multi-repository projects need one agreed registry. On access errors restore access before shared writes. Cross-machine coordination requires target-side controls.
+
+Use the same canonical issue ID for URLs and titles, qualified by tracker where needed. For free text choose a stable project-specific slug. Check for existing work and open proposals since descriptions may differ. Use `scope:value` without spaces around the separator. Non-checkout keys are case-folded. Use distinct stable IDs for case-sensitive targets.
 
 ```sh
 python3 "$helper" --registry "$registry" claim "task:$issue"
-python3 "$helper" --registry "$registry" status
 ```
 
-Use the canonical tracker key for both issue URLs and issue titles (qualify by tracker when multiple trackers share a registry). For free text, use a stable, project-specific task slug. Different descriptions of the same work may get different keys. Check existing work in the sources used by this project, including open change proposals when applicable. A task conflict (exit 3) identifies the existing owner. Report it and leave that task to the owner. Successful repeated claims by the same root resume its run. Other errors leave ownership unconfirmed.
+For a known write scope use the combined claim below instead. On conflict inspect `status` and `queue`. If another root owns the task, report it and leave the work to that owner. Repeating a claim as the same owner resumes it. Require successful acquisition before mutation.
 
 ## Isolate writes and tests
 
-When working in an existing checkout (including “in this folder” and App Worktree chats), claim it before the first mutation, including a branch switch or branch creation. If the checkout is known at intake, claim task and checkout together:
+For an existing checkout, including “in this folder” and App Worktree chats, claim task and checkout together before switching or creating a branch or dispatching writers.
 
 ```sh
 python3 "$helper" --registry "$registry" claim "task:$issue" --checkout "$checkout"
 ```
 
-Wait for this command to succeed before issuing a Git mutation or dispatching a writer. Each `--checkout` resolves a directory to its physical Git worktree root. Linked worktrees have distinct keys. Repeat the option to claim several known checkouts atomically. On conflict, continue independent work in a separate worktree when the request allows it, or wait for the requested checkout. After acquiring it, recheck branch, HEAD and status before proceeding.
+Repeat `--checkout` to acquire multiple worktrees atomically. Use `--checkout DIR` to resolve aliases and subdirectories to physical Git roots. Raw `checkout:` acquisitions require the exact canonical root key so status and release can reuse it literally. Linked worktrees have distinct keys. On checkout conflict use a separate worktree if allowed or defer that checkout. After admission recheck branch, HEAD and status.
 
-Otherwise create a task-owned worktree at a fresh path from the verified base following workspace placement and registration rules. Claim the new checkout before editing or switching branches in it. Record the canonical repo, worktree path, base and candidate for workers and tester. Reuse the same worktrees on resume. If the task depends on uncommitted input from another checkout, carry only the authorized changes into the worktree and verify that baseline. Preserve unrelated edits and retained candidates.
+Otherwise create a task-owned worktree at a fresh path from the verified base following workspace rules. Claim it before further mutations. Carry only authorized uncommitted inputs and verify that baseline. Record the canonical repository, path, base and candidate. Reuse these worktrees on resume. Worktrees share refs, stashes and remote targets. Keep cleanup task-specific.
 
-Use separate test ports, databases, fixtures, output directories and device slots when needed. For an unavoidable shared mutable resource, claim its canonical key across all participating tasks for the duration of its use. For other version-control systems, use their workspace-native isolation. For shared files outside Git that cannot be isolated, acquire the task and write keys together (for example, `claim "task:$issue" files:workspace`). Hold both through final verification and release the same keys at completion. Reserve `--checkout` for Git worktrees. Git worktrees isolate files and indexes; they share refs, stashes and remote targets. Keep branch and worktree cleanup scoped to the task.
+Isolate test ports, databases, fixtures, outputs and device slots where possible. Claim unavoidable shared resources only during use. For other version control use native isolation. For shared files outside Git acquire the task and write scope together, e.g. `claim "task:$issue" files:workspace`. Keep task and write scope through final verification.
 
 ## Coordinate delivery
 
-Each root owns its tickets and claims. Use the same installed helper and registry. Older clients that ignore the queue can still race for released keys. Do not write SQLite directly. Keep each action scoped to the next ready change.
+Use the same helper and registry. Older clients may ignore the queue. Never edit SQLite directly. Keep native locks and protected branch controls.
 
-1. Prepare in independent worktrees, including for the same service. Run isolated checks and authorized feature submission, CI and review without target or environment claims when these actions cannot change them. Obtain required decisions first. Respect the project's check order.
-2. Queue only the resources the next action can mutate. Pass all keys for an inseparable operation together. If merging triggers an automatic rollout, include the environment at merge. If publication and rollout are independent, acquire each separately at its mutation. Preserve canonical names, native locks and protected branch controls.
-3. Run one bounded wait in the background and continue independent work. The queue is FIFO for overlapping sets. Disjoint requests can pass. Never wait while holding part of a required set. A root must not start concurrent operations on the same key. No chat messages, user coordination or ownership transfers are needed for ordinary contention.
-4. After admission, refresh the target and reconcile earlier external actions. If the base moved, release resources before lengthy integration, repeat affected QA and required review and CI, then queue again. Bind the operation to the verified SHA or digest. Confirm the branch update and release its key immediately. Keep an affected environment only until its dependent live checks finish. Recheck the version before and after the probe. If it changed, reconcile and repeat affected checks. Release completed resources even if another repository, report or final task verdict is pending.
+1. Prepare in independent worktrees, including for the same service. Run isolated checks and authorized submissions, CI and review without target claims when they cannot mutate those targets. Resolve approvals first.
+2. Queue only the next ready operation. Request all inseparable keys together, including the environment at merge if deployment is automatic. Otherwise acquire each separately. Use workspace names or agree on keys like `branch:host/org/repo/main` and `deploy:cluster/namespace/app`.
+3. Wait in the background while advancing disjoint work. Overlapping sets queue FIFO. Never wait holding part of a required set or run concurrent operations on one key. The helper rejects a new wait that would close a cycle through owners or earlier tickets. Reconcile held resources, finish and release settled work, then request the complete set.
+4. After admission refresh the target and reconcile earlier actions. If the base moved, release before lengthy integration, repeat affected QA, review and CI, then requeue. Bind the operation to the verified SHA or digest. Confirm the branch update and release its key immediately. Keep the environment through dependent live checks. Verify the version before and after each probe. On change reconcile and repeat affected checks. Release independently of other deliverables.
 
-Use `run` for one synchronous operation including its preflight and required verification. It runs the supplied argv once, forwards output and releases its keys on success. A command that merely starts a remote job cannot cover the job's live checks. Use `claim` and explicit releases when the checks span several commands or branch and environment lifetimes differ.
+Use `run` for one synchronous operation including preflight and verification. It runs the supplied argv once, forwards output and releases on success. A command starting a remote job cannot cover its live checks.
 
 ```sh
 python3 "$helper" --registry "$registry" run --wait 1800 "$resource_key" -- ./verify-and-publish "$sha"
 ```
 
-For a merge with automatic deployment, the following commands show separate checkpoints. Run each release only after verifying its corresponding effect.
+Use `claim` and explicit releases for multiple commands or different lifetimes.
 
 ```sh
 python3 "$helper" --registry "$registry" claim --wait 1800 "$branch_key" "$dev_key"
@@ -52,16 +53,16 @@ python3 "$helper" --registry "$registry" release "$branch_key"
 python3 "$helper" --registry "$registry" release "$dev_key"
 ```
 
-`status [KEY...]` shows current ownership. `queue [KEY...]` shows active tickets. Wait only for delivery resources. Without `--wait`, claim conflicts return immediately. Exit 3 on acquisition means no new grant. A child of `run` can also return 3, so inspect status after errors. Timeout cancels the ticket. Check the owner and live progress before requeueing. Stop obsolete waiting processes and confirm the resulting state. Abandoned waiting tickets expire after 30 seconds without refresh. Granted claims survive process exit and never expire by age.
+`status [KEY...]` shows ownership. `queue [KEY...]` shows active tickets. Without `--wait` conflicts return immediately. A positive wait budgets acquisition including registry contention, excluding child runtime. Exit 3 on acquisition means no new grant. A child can also exit 3. Inspect ownership and progress after errors before requeueing. Stop obsolete waiting processes. Timeouts cancel tickets when writable. Abandoned tickets expire after 30 seconds without refresh. Granted claims survive process exit indefinitely.
 
 ## Measure and resume
 
-Record each deliverable's stage changes with `mark implementation:ITEM`, `mark qa:ITEM`, `mark review:ITEM`, `mark ci:ITEM`, `mark rollout:ITEM` and `mark done:ITEM` as applicable. Use separate item IDs for overlapping work. `timeline` returns the root's timestamped marks, acquisitions with wait milliseconds, timeouts, observed cancellations, transfers in and releases. Keep secrets and personal data out of keys. Compute elapsed time per item, accounting for overlap. A held key does not imply another session was idle.
+For timing or required checkpoints use `mark implementation:ITEM`, `mark qa:ITEM`, `mark review:ITEM`, `mark ci:ITEM`, `mark rollout:ITEM` and `mark done:ITEM` as applicable. Separate concurrent item IDs. `timeline` returns the root’s marks, wait milliseconds at admission, recorded timeouts, cancellations, transfers in and releases. Keep secrets and personal data out of keys. Account for overlap when measuring elapsed time.
 
-On failure, interruption, resume, pause or close, inspect owned keys and queued processes. A failed operation may have started external work. Reconcile workers, branch, CI, rollout and verification before any retry. Finish or safely stop outstanding operations. Release every settled resource promptly, including after a failed command. Retain only genuinely unfinished operations, record their next checks and flag uncertain external state. Keep task and checkout claims while paused. At completion or explicit abandonment release the task and its write scope.
+After failure or interruption, on resume and before pausing or closing, inspect claims and queued processes. Reconcile workers, branch, CI, rollout and verification before retrying. Failed commands may have started external work. Finish or safely stop outstanding operations. Release settled resources promptly. Record unfinished work and next checks. Keep task and checkout while paused. At completion or explicit abandonment release both.
 
 ```sh
 python3 "$helper" --registry "$registry" release "task:$issue" --checkout "$checkout"
 ```
 
-For recovery of the same task prefer the original root. Only after confirming the prior root and all writers and jobs stopped or handed over, inspect its worktrees and external state and use `transfer --from-owner OLD_ID KEY...` for that task. The previous owner is checked atomically. Do not use transfer to skip other tasks in the queue. Keep the registry on local disk. Cross-machine coordination requires shared target-side controls.
+If paths moved, use exact recorded keys from `status` for release or transfer. Before upgrading reconcile legacy alias keys. Prefer the original root. Only after confirming the old root, writers and jobs stopped or handed over, inspect worktrees and external state and recover the same task with `transfer --from-owner OLD_ID KEY...`. This checks the old owner atomically. Never transfer to skip the queue.

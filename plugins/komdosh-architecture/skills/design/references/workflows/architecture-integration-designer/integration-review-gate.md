@@ -35,46 +35,19 @@ Also check:
 - public/partner/internal boundaries are clear
 - detailed schema/code decisions are deferred when appropriate
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- main ideas and decisions are visible first
-- wording is plain and compact
-- details support nearby points instead of hiding them
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long prose, or scattered details make the document hard to use.
-
 ## Blockers
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
 - public or partner API has no lifecycle/versioning policy
 - consumer groups are unknown for a hard-to-change contract
 - contract exposes unstable internal data or provider language
 - idempotency or retry behavior is missing for commands, callbacks, or webhooks
+- concurrent retries or a crash between commit and acknowledgement can duplicate or lose a required effect
 - event semantics are unclear or technical-only
 - security, authorization, or data exposure is undefined
 - support and observability ownership is missing
 - diagrams contradict written contract direction or ownership
 - output jumps to final schema/code while contract strategy is unresolved
 
-## Output
-
-Return either:
-
-```text
-APIWISE: pass
-Integration readiness: pass
-```
-
-or:
-
-```text
-APIWISE: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-When the user asks to improve the integration design, provide the corrected section or full revised integration-design brief.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

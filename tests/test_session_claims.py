@@ -1,5 +1,6 @@
 """Subprocess tests for competing roots on one local registry."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -68,17 +69,27 @@ class SessionClaimTests(unittest.TestCase):
         subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.com",
                         "-c", "commit.gpgSign=false", "commit", "-qm", "base", "--allow-empty"], check=True)
         subprocess.run([*git, "worktree", "add", "-q", "--detach", linked], check=True)
-        alias.symlink_to(checkout, target_is_directory=True)
+        try:
+            alias.symlink_to(checkout, target_is_directory=True)
+        except OSError:
+            alias = checkout
         (checkout / "subdir").mkdir()
 
         first = self.request("one", "claim", "task:A", "--checkout", checkout)
         self.assertEqual(first.returncode, 0, first.stderr)
-        # A caller following the orchestration gate switches only after acquisition.
-        guarded_switch = ["sh", "-c",
-                          '"$1" "$2" --registry "$3" --owner two claim task:B --checkout "$4"'
-                          ' && git -C "$4" switch -qc task-b', "switch-after-claim",
-                          sys.executable, SCRIPT, self.registry, alias / "subdir"]
-        second = subprocess.run(guarded_switch, capture_output=True, text=True)
+        raw = self.request("two", "claim", f"checkout:{alias / 'subdir'}")
+        self.assertEqual(raw.returncode, 1, raw.stderr)
+        self.assertIn("--checkout", raw.stderr)
+        key = next(k for k in self.owners() if k.startswith("checkout:"))
+        self.assertEqual(self.request("two", "claim", key).returncode, 3)
+
+        def guarded_switch():
+            claim = self.request("two", "claim", "task:B", "--checkout", alias / "subdir")
+            if claim.returncode:
+                return claim
+            return subprocess.run([*git, "switch", "-qc", "task-b"], capture_output=True, text=True)
+
+        second = guarded_switch()
         self.assertEqual(second.returncode, 3, second.stderr)
         self.assertNotIn("task:b", self.owners())
         self.assertEqual(subprocess.check_output([*git, "branch", "--show-current"], text=True).strip(), "main")
@@ -86,7 +97,7 @@ class SessionClaimTests(unittest.TestCase):
             independent = self.request("two", "claim", "task:B", "--checkout", linked)
         self.assertEqual(independent.returncode, 0, independent.stderr)
         self.assertEqual(self.request("one", "release", "--checkout", alias).returncode, 0)
-        switched = subprocess.run(guarded_switch, capture_output=True, text=True)
+        switched = guarded_switch()
         self.assertEqual(switched.returncode, 0, switched.stderr)
         self.assertEqual(subprocess.check_output([*git, "branch", "--show-current"], text=True).strip(), "task-b")
 
@@ -94,6 +105,21 @@ class SessionClaimTests(unittest.TestCase):
         result = self.request("one", "claim", "task:A", "--checkout", self.registry)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(self.owners(), {})
+
+    def test_literal_release_is_safe_after_a_checkout_moves(self):
+        root = self.registry.parent.parent
+        checkout = root / "repo"
+        subprocess.run(["git", "init", "-q", checkout], check=True)
+        old = json.loads(self.request("one", "claim", "--checkout", checkout).stdout)["keys"][0]
+        self.assertEqual(self.request("one", "release", old).returncode, 0)
+        self.assertEqual(self.request("one", "claim", old).returncode, 0)
+        self.assertEqual(json.loads(self.request("one", "status", old).stdout)[0]["key"], old)
+        checkout.rename(root / "moved")
+        subprocess.run(["git", "init", "-q", root], check=True)
+        checkout.mkdir()
+        current = json.loads(self.request("one", "claim", "--checkout", root).stdout)["keys"][0]
+        self.assertEqual(self.request("one", "release", old).returncode, 0)
+        self.assertEqual(self.owners(), {current: "one"})
 
     def test_shared_delivery_claim_is_all_or_nothing(self):
         self.request("one", "claim", "task:A", "dev:app")
@@ -189,7 +215,7 @@ class SessionClaimTests(unittest.TestCase):
         events = json.loads(self.request("one", "timeline").stdout)
         self.assertEqual([r["action"] for r in events], ["claim", "mark", "run", "release"])
         self.assertGreaterEqual(events[2]["wait_ms"], 0)
-        self.assertEqual(self.request("one", "run", "task:a", "--", "true").returncode, 3)
+        self.assertEqual(self.request("one", "run", "task:a", "--", sys.executable, "-c", "pass").returncode, 3)
         self.assertEqual(self.owners(), {"task:a": "one"})
 
     def test_uncertain_failure_never_unlocks_an_unverified_operation(self):
@@ -200,14 +226,14 @@ class SessionClaimTests(unittest.TestCase):
 
     def test_dead_waiter_loses_place_but_legacy_claim_never_expires(self):
         self.registry.parent.mkdir()
-        with sqlite3.connect(self.registry) as db:
+        with closing(sqlite3.connect(self.registry)) as db, db:
             db.execute("CREATE TABLE claims (key TEXT PRIMARY KEY, owner TEXT NOT NULL, since INTEGER NOT NULL)")
             db.execute("INSERT INTO claims VALUES ('dev:a', 'old', 1)")
         self.assertEqual(self.owners(), {"dev:a": "old"})
         waiting = self.waiter("cancelled", "dev:a", "dev:b")
         waiting.kill()
         waiting.wait(timeout=5)
-        with sqlite3.connect(self.registry) as db:
+        with closing(sqlite3.connect(self.registry)) as db, db:
             db.execute("UPDATE waiters SET heartbeat=1")
         self.assertEqual(self.request("new", "claim", "dev:b").returncode, 0)
         self.assertEqual(self.owners(), {"dev:a": "old", "dev:b": "new"})
@@ -215,7 +241,8 @@ class SessionClaimTests(unittest.TestCase):
     def test_scoped_run_never_executes_on_conflict_or_leaks_on_missing_command(self):
         self.request("one", "claim", "dev:a")
         marker = self.registry.parent / "marker"
-        self.assertEqual(self.request("two", "run", "dev:a", "dev:b", "--", "touch", marker).returncode, 3)
+        command = [sys.executable, "-c", "import pathlib,sys; pathlib.Path(sys.argv[1]).touch()", marker]
+        self.assertEqual(self.request("two", "run", "dev:a", "dev:b", "--", *command).returncode, 3)
         self.assertFalse(marker.exists())
         self.assertEqual(self.request("two", "run", "dev:b", "--", marker).returncode, 1)
         self.assertEqual(self.owners(), {"dev:a": "one"})
@@ -226,3 +253,71 @@ class SessionClaimTests(unittest.TestCase):
         result = self.request("one", "claim", "--wait", "60", "dev:a", "dev:b")
         self.assertEqual(result.returncode, 3, result.stderr)
         self.assertEqual(self.owners(), {"dev:a": "one", "dev:b": "two"})
+
+    def test_bad_scope_spacing_cannot_create_a_second_key(self):
+        for key in ("dev: target", "dev :target", "checkout:"):
+            self.assertEqual(self.request("one", "claim", key).returncode, 1)
+        self.assertFalse(self.registry.exists())
+
+    def test_queue_filter_retains_only_intersecting_tickets(self):
+        self.request("first", "claim", "dev:a", "dev:b")
+        self.waiter("second", "dev:a", "branch:main")
+        self.waiter("third", "dev:b")
+        filtered = json.loads(self.request("observer", "queue", "DEV:A").stdout)
+        all_waiters = json.loads(self.request("observer", "queue").stdout)
+        self.assertEqual([w["owner"] for w in all_waiters], ["second", "third"])
+        self.assertEqual(filtered, all_waiters[:1])
+
+    def test_queue_rejects_a_cycle_through_an_earlier_ticket(self):
+        self.request("first", "claim", "dev:a")
+        self.waiter("second", "dev:a", "branch:main")
+        result = self.request("first", "claim", "--wait", "2", "branch:main")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("cycle", result.stderr)
+        self.assertEqual(self.owners(), {"dev:a": "first"})
+
+    def test_queue_rejects_a_cycle_through_other_owners(self):
+        for owner in "abc":
+            self.request(owner, "claim", "dev:" + owner)
+        self.waiter("b", "dev:c")
+        self.waiter("a", "dev:b")
+        result = self.request("c", "claim", "--wait", "2", "dev:a")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("cycle", result.stderr)
+        self.assertEqual(self.request("c", "claim", "dev:d").returncode, 0)
+
+    def start_run(self, marker, code, *args):
+        return subprocess.Popen([sys.executable, SCRIPT, "--registry", self.registry, "--owner",
+                                 "runner", "run", *args, "dev:b", "--", sys.executable, "-c",
+                                 "import pathlib,sys,time; pathlib.Path(sys.argv[1]).touch();" + code,
+                                 marker], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    def test_registry_lock_cannot_admit_run_after_deadline(self):
+        self.request("one", "claim", "dev:a")
+        marker = self.registry.parent / "late"
+        for mode in ("BEGIN EXCLUSIVE", "BEGIN"):
+            with self.subTest(mode=mode), closing(sqlite3.connect(self.registry)) as db, db:
+                db.execute(mode)
+                db.execute("SELECT * FROM claims").fetchall()
+                with self.start_run(marker, "", "--wait", "1") as proc:
+                    try:
+                        proc.wait(timeout=3)
+                    finally:
+                        db.rollback()
+                    self.assertEqual(proc.returncode, 3, proc.stderr.read())
+                self.assertFalse(marker.exists())
+                self.assertEqual(self.owners(), {"dev:a": "one"})
+
+    def test_interrupted_run_retains_grant_until_reconciled(self):
+        marker = self.registry.parent / "child"
+        with self.start_run(marker, "time.sleep(1)") as proc:
+            for _ in range(100):
+                if marker.exists():
+                    break
+                time.sleep(.05)
+            self.assertTrue(marker.exists())
+            proc.kill()
+            proc.communicate(timeout=5)
+        self.assertEqual(self.request("two", "claim", "dev:b").returncode, 3)
+        self.assertEqual(self.request("runner", "release", "dev:b").returncode, 0)
+        self.assertEqual(self.request("two", "claim", "dev:b").returncode, 0)

@@ -36,21 +36,9 @@ Also check design-stage discipline:
 | Diagrams | Do diagrams match the written model and avoid implementation detail? |
 | Stage fit | Does the output avoid service, database, API, and deployment decisions? |
 
-## Readability Check
-
-Treat readability as part of review quality:
-
-- main ideas and decisions are visible first
-- wording is plain and compact
-- details support nearby points instead of hiding them
-- only important decisions, risks, assumptions, open questions, and next steps are highlighted
-- necessary technical terms are explained in place
-
-Mark as Major when professional complexity, long prose, or scattered details make the document hard to use.
-
 ## Blockers
 
-Treat these as blockers:
+Check only the requested scope. Flag these blockers when applicable.
 
 - no clear domain scope
 - core terms are ambiguous or overloaded
@@ -61,20 +49,4 @@ Treat these as blockers:
 - diagram contradicts the written domain model
 - output jumps to microservices, tables, queues, or APIs before domain readiness
 
-## Output
-
-Return either:
-
-```text
-MODEL: pass
-Domain readiness: pass
-```
-
-or:
-
-```text
-MODEL: needs changes
-- Blocker/Major/Minor: <issue and fix>
-```
-
-When the user asks to improve the domain model, provide the corrected section or full revised domain-modeling brief.
+Report evidence and impact for each finding. Limit any clean verdict to verified scope.

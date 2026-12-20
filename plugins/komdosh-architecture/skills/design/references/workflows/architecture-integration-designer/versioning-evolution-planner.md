@@ -29,6 +29,10 @@ Define:
 - telemetry needed to know who uses a contract
 - exception path for urgent security or compliance changes
 
+## Mixed versions
+
+Check old readers against new writes and new readers against stored or replayed data. Even an added enum value can break an exhaustive reader. Name the test cases, release order, rollback limit and evidence needed before removing compatibility support.
+
 ## Breaking Change Examples
 
 Treat these as breaking unless explicitly scoped:

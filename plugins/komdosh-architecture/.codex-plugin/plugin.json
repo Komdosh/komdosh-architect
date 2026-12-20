@@ -1,6 +1,6 @@
 {
   "name": "komdosh-architecture",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Design systems and review architecture decisions against code and contracts.",
   "author": {
     "name": "Architecture Tools"

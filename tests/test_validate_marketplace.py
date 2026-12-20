@@ -75,8 +75,9 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_readme_has_plugin_directory_link(self):
         path = self.root / "README.md"
-        path.write_text(path.read_text().replace("(plugins/komdosh-orchestrate)",
-                                                "(plugins/komdosh-orchestrate/README.md)"))
+        readme = path.read_text(encoding="utf-8")
+        path.write_text(readme.replace("(plugins/komdosh-orchestrate)",
+                                       "(plugins/komdosh-orchestrate/README.md)"), encoding="utf-8")
         self.validate("does not link to plugins/komdosh-orchestrate")
 
     def test_skill_reference_must_ship_inside_plugin(self):
@@ -95,10 +96,10 @@ class MarketplaceTests(unittest.TestCase):
         for path, key in ((self.design / "SKILL.md", "name:"),
                           (self.design / "agents/openai.yaml", "  display_name:")):
             with self.subTest(path=path):
-                original = path.read_text()
-                path.write_text(original.replace(key, key + ' "ignored"\n' + key, 1))
+                original = path.read_text(encoding="utf-8")
+                path.write_text(original.replace(key, key + ' "ignored"\n' + key, 1), encoding="utf-8")
                 self.validate("duplicate")
-                path.write_text(original)
+                path.write_text(original, encoding="utf-8")
 
     def test_native_model_has_expected_type(self):
         role = self.plugin / "skills/orchestrate/roles/komdosh-tester.toml"
@@ -110,19 +111,21 @@ class MarketplaceTests(unittest.TestCase):
         for path in (self.root / "docs/workflow.md",
                      self.plugin / "skills/orchestrate/roles/komdosh-planner.toml"):
             with self.subTest(path=path):
-                original = path.read_text()
-                path.write_text(original.replace("$komdosh-orchestrate:design", "$komdosh-orchestrate:missing"))
+                original = path.read_text(encoding="utf-8")
+                broken = original.replace("$komdosh-orchestrate:design", "$komdosh-orchestrate:missing")
+                path.write_text(broken, encoding="utf-8")
                 self.validate("references unknown skill $komdosh-orchestrate:missing")
-                path.write_text(original)
+                path.write_text(original, encoding="utf-8")
 
     def test_default_prompt_identifies_own_skill(self):
         ui = self.design / "agents/openai.yaml"
-        ui.write_text(ui.read_text().replace(":design", ":orchestrate"))
+        ui.write_text(ui.read_text(encoding="utf-8").replace(":design", ":orchestrate"), encoding="utf-8")
         self.validate("default_prompt")
 
     def test_frontmatter_is_valid_yaml(self):
         skill = self.design / "SKILL.md"
-        skill.write_text(skill.read_text().replace("description: Design", "description: [Design"))
+        text = skill.read_text(encoding="utf-8")
+        skill.write_text(text.replace("description: ", "description: [", 1), encoding="utf-8")
         self.validate("SKILL.md")
 
     def test_semver_prerelease(self):
@@ -140,3 +143,28 @@ class MarketplaceTests(unittest.TestCase):
         manifest["plugins"][0]["policy"]["installation"] = []
         path.write_text(json.dumps(manifest))
         self.validate("policy.installation")
+
+    def test_docs_and_plugin_links_including_fragments(self):
+        for file, target in (("docs/workflow.md", "gone.md"),
+                             ("plugins/komdosh-architecture/README.md", "gone.md"),
+                             ("README.md", "#nothing"),
+                             ("README.md", "docs/workflow.md#missing")):
+            with self.subTest(file=file, target=target):
+                path = self.root / file
+                original = path.read_text(encoding="utf-8")
+                path.write_text(original + f"\n[broken]({target})\n", encoding="utf-8")
+                self.validate(target)
+                path.write_text(original, encoding="utf-8")
+
+    def test_marketplace_identity_and_duplicate_keys(self):
+        path = self.root / ".agents/plugins/marketplace.json"
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace('"komdosh-architect"', '"other"'))
+        self.validate("marketplace.name")
+        path.write_text(original.replace('{', '{"name": "other",', 1))
+        self.validate("duplicate JSON key")
+
+    def test_compact_design_cannot_silently_drift(self):
+        with (self.design / "references/structure-data.md").open("a") as out:
+            out.write("\nAn incompatible recommendation.\n")
+        self.validate("Shared design reference differs")

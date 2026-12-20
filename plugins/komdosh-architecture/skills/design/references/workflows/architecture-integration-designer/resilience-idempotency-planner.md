@@ -13,6 +13,10 @@ Require:
 - interaction styles
 - load or external dependency constraints when available
 
+## Failure walkthrough
+
+Compare two concurrent deliveries, a lost response after commit and a retry with a conflicting payload. Name the operation key, its scope and retention relative to replay. Identify the atomic check and state change that protect the invariant. For external effects, show how to recover a missing send and reconcile an unknown outcome before repeating it. Bound retries across layers by a shared deadline and attempt budget.
+
 ## Resilience Concerns
 
 For each integration, define:

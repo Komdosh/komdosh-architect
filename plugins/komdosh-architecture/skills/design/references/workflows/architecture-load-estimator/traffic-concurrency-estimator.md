@@ -19,12 +19,12 @@ Use simple formulas when useful:
 
 - `average RPS = requests per day / 86,400`
 - `peak RPS = average RPS * peak factor`
-- `fan-out calls = user action rate * downstream calls per action`
-- `concurrency ~= arrival rate * average response time`
-- `backlog growth = arrival rate - service rate`
-- `drain time = backlog / spare service rate`
+- `downstream calls/s = actions/s * downstream calls per action`, including retries
+- `mean in flight = throughput/s * mean time in system (s)` for a stable flow at the same boundary
+- `next backlog = max(0, backlog + (arrivals/s - service capacity/s) * seconds)` for steady rates, no drops and sufficient queue space
+- `drain seconds = backlog / (service capacity/s - arrivals/s)` only for positive spare capacity
 
-Use ranges when inputs are uncertain.
+At 120 arrivals/s and 100 completions/s, a minute adds 1,200 queued items. The queue cannot drain under that load. If arrivals fall to 80/s, those items drain in 60 seconds at the same capacity. For bounded queues account for rejected or deferred work. Use ranges for uncertain inputs and measure peak concurrency separately from the mean.
 
 ## Metrics To Cover
 

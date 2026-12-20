@@ -11,7 +11,7 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 
 ## What happens during a run
 
-- The planner identifies dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
+- The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
 - Independent tasks can proceed in parallel. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 

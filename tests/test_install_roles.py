@@ -1,6 +1,7 @@
 """Exercise the shipped role installer in disposable copies of a plugin and workspace."""
 from pathlib import Path
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,19 @@ class InstallerTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
         return result
+
+    def test_utf8_skill_in_an_ascii_locale(self):
+        env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+        subprocess.run([sys.executable, self.script, self.root], env=env, capture_output=True, check=True)
+        self.run_installer("--check")
+
+    def test_agents_directory_outside_workspace_is_rejected(self):
+        outside = self.root.parent / "outside"
+        outside.mkdir()
+        self.targets.parent.mkdir()
+        self.targets.symlink_to(outside, target_is_directory=True)
+        self.run_installer(succeeds=False)
+        self.assertEqual(list(outside.iterdir()), [])
 
     def test_partial_bundle_preserves_workspace(self):
         (self.sources / ROLE).unlink()

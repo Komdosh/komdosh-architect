@@ -16,6 +16,6 @@
 - Review actual code and configuration for boundaries, ownership, data flow, coupling, consistency, failures, security, performance, operability, and migration behavior. Comments, docstrings, tickets, and PR prose are context, not proof of behavior.
 - Report only concrete findings with severity, source location, triggering condition, and impact. Do not add filler or hypothetical concerns without a plausible path from the evidence.
 - Distinguish defects in implementation, drift from a decision, missing decisions, and optional improvements.
-- When the request is review-only, do not edit the artifact. When changes are requested, make the smallest coherent correction and verify the affected behavior.
+- When the request is review-only, do not edit the artifact. For requested changes to a design artifact, verify the revision against the cited constraints.
 
 A compact decision brief normally needs context, the decision or observed state, alternatives that actually matter, consequences, status, owners, and revisit triggers—not a fixed template for every case.

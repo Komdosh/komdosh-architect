@@ -30,7 +30,7 @@ Add the marketplace once with the Codex CLI.
 codex plugin marketplace add https://github.com/Komdosh/komdosh-architect.git
 ```
 
-Run the command for your chosen plugin, then open a fresh chat in your project.
+Choose one or more plugins. Run the corresponding commands, then open a fresh chat in your project. Use a Codex CLI with `codex plugin` support. Orchestrate needs subagents for independent acceptance and Python 3.9+ with SQLite for local coordination. Its [native roles](docs/workflow.md#optional-agent-roles) are optional.
 
 | Plugin | Command |
 | --- | --- |
@@ -38,7 +38,9 @@ Run the command for your chosen plugin, then open a fresh chat in your project.
 | Developer | `codex plugin add komdosh-developer@komdosh-architect` |
 | Orchestrate | `codex plugin add komdosh-orchestrate@komdosh-architect` |
 
-The marketplace and GitHub repository are both named `komdosh-architect`. Using a previous version of the [design skill](docs/workflow.md#upgrade-the-design-skill) or upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
+Check installed versions with `codex plugin list --marketplace komdosh-architect --json`. Use the full names below to distinguish the two design skills. [Troubleshooting](docs/workflow.md#troubleshooting) covers missing commands and stale roles.
+
+The marketplace and GitHub repository are both named `komdosh-architect`. Using a previous version of the [design skill](docs/workflow.md#upgrade-the-design-skill) or upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. Upgrading from [Orchestrate 5.0](docs/workflow.md#upgrade-from-orchestrate-50)? Reconcile legacy checkout keys first. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use. Refresh any installed native roles and start a fresh chat.
 
 ## One bug, three ways to tackle it
 
@@ -89,10 +91,10 @@ Open a clone of this repository in Codex. The queue tests use temporary SQLite d
 
 ```text
 $komdosh-orchestrate:orchestrate
-Add a regression test for the queue filter in tests/test_session_claims.py.
-Start two waiters, one for dev:a and one for dev:b. Verify that queue dev:a
-returns only the first waiter and that the unfiltered queue still shows both.
-Use a temporary registry. Leave the diff uncommitted.
+Delegate a check of the queue filter in tests/test_session_claims.py.
+Verify that filtering by either key of a two-key ticket returns that
+ticket exactly once. Add a missing case if needed. Have a separate
+tester verify the result. Use a temporary registry and keep it local.
 ```
 
 Run the focused suite yourself from the repository root with Python 3.11 or later.
@@ -131,7 +133,7 @@ python3 -m venv "$validation_env"
 git diff --check
 ```
 
-For workflow changes, try a disposable task in a fresh workspace. Check the result yourself and include what you observed in your pull request.
+For workflow changes, use the [release evaluation cases](docs/evaluations.md) in a fresh workspace. Check the result yourself and include what you observed in your pull request.
 
 </details>
 

@@ -1,6 +1,6 @@
 {
   "name": "komdosh-orchestrate",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Coordinate agents through planning, parallel implementation, independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"

@@ -3,7 +3,7 @@
 ## Purpose
 
 Find where decisions are stored.
-ADRs may live outside the current repo, so discovery must include local files and available AI context sources.
+Stay within the authorized project and topic. Record material gaps when a source is unavailable.
 
 ## Required Inputs
 
@@ -16,14 +16,7 @@ Require at least one of:
 
 ## Search Order
 
-Search in this order when available:
-
-1. local repo files and docs
-2. sibling or related repos suggested by the project context
-3. MCP or codebase-memory tools
-4. local RAG tools
-5. raw memory or AI context sources
-6. user-provided notes or exported context
+Start with user-provided sources and the owning repository. Follow references to related repositories or retrieval tools only when needed and in scope. Use prior summaries as leads and confirm decisions in the original records. Avoid including private excerpts in responses.
 
 Look for:
 

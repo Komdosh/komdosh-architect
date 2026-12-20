@@ -18,7 +18,7 @@ Require:
 Use these rules consistently:
 
 - `Accepted` only when the stakeholder explicitly approves the covered architecture scope
-- `Accepted with conditions` when implementation may proceed but named conditions must be tracked
+- `Accepted with conditions` only when the decision maker explicitly approves a limited scope with named conditions
 - `Needs revision` when architecture changes are required before acceptance
 - `Blocked` when required requirements, ownership, authority, or answers are missing
 
@@ -51,4 +51,4 @@ Reason: <short reason>
 - tie each condition or revision to a stakeholder answer, requirement, risk, or architecture decision
 - keep accepted scope narrower than the total architecture when only part was approved
 - surface contradictions instead of smoothing them over
-- do not produce implementation handoff readiness when acceptance is blocked
+- mark handoff as unready while acceptance is blocked, conditional or needs revision

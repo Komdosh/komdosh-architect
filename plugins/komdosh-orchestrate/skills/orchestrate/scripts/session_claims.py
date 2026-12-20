@@ -28,11 +28,16 @@ def checkout_key(directory):
     return f"checkout:{os.path.normcase(root)}"
 
 
-def normalize_key(key):
+def normalize_key(key, acquiring):
     scope, _, value = key.lstrip().partition(":")
+    if acquiring and (scope != scope.strip() or value != value.lstrip()):
+        raise ValueError("Do not put spaces around the scope separator.")
     if scope.casefold() == "checkout":
         # Two worktree paths may differ only by case on a case-sensitive filesystem.
-        return "checkout:" + value
+        literal = "checkout:" + value
+        if acquiring and value and checkout_key(value) != literal:
+            raise ValueError("Use --checkout DIR for aliases and subdirectories, or supply the exact checkout key.")
+        return literal
     return key.strip().casefold()
 
 
@@ -77,15 +82,37 @@ def blockers(db, keys, holders, owner, action, previous, ticket):
     return conflicts
 
 
-def mutate(db, action, keys, owner, previous, wait):
-    start = time.monotonic()
+def check_cycle(db, owner, keys):
+    # Each key depends on its holder, then on earlier waiters in ticket order.
+    tail = dict(db.execute("SELECT key, owner FROM claims"))
+    dependencies = {}
+    for other, resources in db.execute("SELECT owner, resources FROM waiters ORDER BY ticket"):
+        for key in json.loads(resources):
+            if key in tail:
+                dependencies.setdefault(other, set()).add(tail[key])
+            tail[key] = other
+    pending = {tail[key] for key in keys if key in tail}
+    seen = set()
+    while pending:
+        other = pending.pop()
+        if other == owner:
+            raise Conflict("Wait cycle. Reconcile held resources and request the required set together.")
+        seen.add(other)
+        pending.update(dependencies.get(other, set()) - seen)
+
+
+def mutate(db, action, keys, owner, previous, wait, start):
     ticket = None
+    delay = .05
     outcome = "cancelled"
     resources = json.dumps(keys)
     params = ",".join("?" for _ in keys)
     try:
         while True:
             with db:
+                if wait:
+                    budget = max(0, min(15, wait - (time.monotonic() - start)))
+                    db.execute(f"PRAGMA busy_timeout={int(budget * 1000)}")
                 db.execute("BEGIN IMMEDIATE")
                 now = time.time()
                 elapsed = time.monotonic() - start
@@ -115,23 +142,29 @@ def mutate(db, action, keys, owner, previous, wait):
                 if not wait or owner in holders.values():
                     raise Conflict(json.dumps(conflicts))
                 if ticket is None:
+                    check_cycle(db, owner, keys)
                     ticket = db.execute("INSERT INTO waiters(owner, resources, since, heartbeat) "
                                         "VALUES (?, ?, ?, ?)", (owner, resources, now, now)).lastrowid
-            remaining = wait - elapsed
-            time.sleep(min(1, remaining, max(.02, remaining / 4)))
+            remaining = max(0, wait - (time.monotonic() - start))
+            time.sleep(min(delay, remaining, max(.02, remaining / 4)))
+            delay = min(1, delay * 2)
     except BaseException:
         if ticket is not None or outcome == "timeout":
             with db:
+                if time.monotonic() - start >= wait:
+                    db.execute("PRAGMA busy_timeout=0")
                 db.execute("DELETE FROM waiters WHERE ticket=?", (ticket,))
                 db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)",
                            (time.time(), owner, outcome, resources, round((time.monotonic() - start) * 1000)))
         raise
 
 
-def coordinate(registry, action, keys, owner, previous=None, wait=0):
+def coordinate(registry, action, keys, owner, previous=None, wait=0, checkouts=()):
+    start = time.monotonic()
     if not registry.is_absolute():
         raise ValueError("The registry path must be absolute and shared by all sessions.")
-    keys = sorted({normalize_key(key) for key in keys})
+    normalized = {normalize_key(key, action in ("claim", "run")) for key in keys}
+    keys = sorted(normalized.union(checkout_key(directory) for directory in checkouts))
     if any(not key or ":" not in key or not all(key.split(":", 1)) for key in keys):
         raise ValueError("Use scoped keys such as task:issue-123 or resource:name.")
     if action not in ("status", "queue") and not (owner or "").strip():
@@ -146,7 +179,7 @@ def coordinate(registry, action, keys, owner, previous=None, wait=0):
     if action == "transfer" and (not (previous or "").strip() or previous == owner):
         raise ValueError("Transfer requires a distinct previous owner.")
     registry.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(registry, timeout=15)) as db:
+    with closing(sqlite3.connect(registry, timeout=min(wait or 15, 15))) as db:
         db.execute("CREATE TABLE IF NOT EXISTS claims "
                    "(key TEXT PRIMARY KEY, owner TEXT NOT NULL, since INTEGER NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS waiters "
@@ -157,7 +190,7 @@ def coordinate(registry, action, keys, owner, previous=None, wait=0):
             with db:
                 db.execute("INSERT INTO events VALUES (?, ?, ?, ?, 0)", (time.time(), owner, action, json.dumps(keys)))
             return dict(action=action, owner=owner, keys=keys)
-        return mutate(db, action, keys, owner, previous, wait)
+        return mutate(db, action, keys, owner, previous, wait, start)
 
 
 def main():
@@ -184,10 +217,21 @@ def main():
     if (args.action == "run") != bool(command):
         parser.error("Use run KEY... -- COMMAND [ARG...] for a scoped operation.")
     try:
-        keys = args.keys + [checkout_key(directory) for directory in args.checkout]
-        result = coordinate(args.registry, args.action, keys, args.owner,
-                            getattr(args, "from_owner", None), getattr(args, "wait", 0))
+        wait = getattr(args, "wait", 0)
+        start = time.monotonic()
+        try:
+            result = coordinate(args.registry, args.action, args.keys, args.owner,
+                                getattr(args, "from_owner", None), wait, args.checkout)
+        except sqlite3.OperationalError as exc:
+            if wait and str(exc) == "database is locked":
+                raise Conflict("Registry locked. Reconcile ownership before retrying.") from exc
+            raise
         if command:
+            keys = result["keys"]
+            # A reader can delay commit after admission. Only run acquires exclusively new keys.
+            if wait and time.monotonic() - start >= wait:
+                coordinate(args.registry, "release", keys, args.owner)
+                raise Conflict("Timed out before starting the command.")
             try:
                 code = subprocess.run(command).returncode
             except OSError:

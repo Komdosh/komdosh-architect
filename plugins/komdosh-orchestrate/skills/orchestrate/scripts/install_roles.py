@@ -45,7 +45,7 @@ def marked(body: bytes, marker: bytes = MARKER) -> bytes:
 
 def packaged_roles():
     skill = ROLES.parent / "SKILL.md"
-    expected = set(re.findall(r"\]\(roles/(komdosh-[a-z0-9-]+\.toml)\)", skill.read_text()))
+    expected = set(re.findall(r"\]\(roles/(komdosh-[a-z0-9-]+\.toml)\)", skill.read_text(encoding="utf-8")))
     sources = sorted(ROLES.glob("*.toml"))
     if not expected or expected != {p.name for p in sources}:
         raise ValueError(f"Incomplete or inconsistent role package in {ROLES}")

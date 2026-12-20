@@ -26,7 +26,7 @@ Temporary notes must:
 - not replace source citations
 
 Prefer returning the note in the response.
-Write a temp file only when the user or workflow needs a scratch artifact.
+Keep read-only work in the response. Write a file only when the user requests it.
 
 ## Output
 

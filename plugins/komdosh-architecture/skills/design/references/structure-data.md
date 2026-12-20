@@ -15,6 +15,7 @@
 - Read models and projections need a source of truth, freshness target, rebuild strategy, and failure owner.
 - Cover classification, minimization, consent where relevant, retention, deletion, residency, export, audit/history, and legal hold requirements.
 - For migration, define coexistence, historical scope, backfill, validation, reconciliation, cutover, rollback, and the point at which the old source stops being authoritative.
+- Check a concurrent update or deletion during backfill and a restart at cutover. Identify when rollback needs data repair.
 - Data contracts need producer/consumer responsibility, compatibility rules, quality expectations, evolution, and deprecation. Design physical schemas only when requested.
 
 ## APIs and integrations
@@ -23,8 +24,9 @@
 - Define semantics before transport: commands versus queries, resource/action boundaries, errors, pagination, rate limits, and idempotency.
 - Events represent stable business facts. Specify identity, ordering scope, delivery guarantees, duplicates, replay, retention, schema evolution, and poison-message handling where relevant.
 - Webhooks and callbacks need authentication or signatures, retry and timeout behavior, deduplication, delivery visibility, and consumer recovery.
+- Trace concurrent duplicates, a crash between commit and acknowledgement, and replay after deduplication expires. Name the operation key, atomic boundary and recovery for external effects.
 - Batch and file flows need schedule, volume, atomicity, partial-failure rules, reconciliation, retention, and rerun semantics.
-- Prefer additive evolution. Name breaking changes, compatibility windows, consumer migration, deprecation signals, and removal criteria.
+- Test old readers with new writes and new readers with historical data. Even additive changes may break strict consumers. Name breaking changes, compatibility windows, consumer migration, deprecation signals, and removal criteria.
 - Include authentication, authorization, exposure, timeouts, retry budgets, circuit breaking, quotas, diagnostics, and ownership only to the depth required by the risk.
 
 Conclude with accepted decisions, viable candidates, and unresolved choices; do not present all three as equally settled.

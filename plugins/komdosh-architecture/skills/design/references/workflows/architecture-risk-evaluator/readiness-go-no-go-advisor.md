@@ -17,10 +17,10 @@ Require:
 
 Use:
 
-- `Go`: risks are acceptable or have clear owners and validation paths.
-- `Conditional go`: proceed only under listed conditions.
-- `No-go`: critical risks must be resolved before implementation.
-- `Needs decision`: readiness depends on business, compliance, product, or architecture decision.
+- `Go` requires verified prerequisites and evidence of any required risk acceptance. Assigning an owner or scheduling a test is insufficient.
+- `Conditional go` names the limited work that can proceed safely, the conditions, owners and checks before the next step.
+- `No-go` applies when a blocker or missing essential evidence prevents safe progress.
+- `Needs decision` identifies an unresolved choice for an authorized owner. Keep the affected step pending.
 
 ## Output
 
