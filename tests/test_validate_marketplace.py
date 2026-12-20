@@ -49,6 +49,19 @@ class MarketplaceTests(unittest.TestCase):
         index.unlink()
         self.validate("architecture-domain-modeler/index.md")
 
+    def test_engineering_standards_is_an_optional_standalone_skill(self):
+        manifest = json.loads((self.root / ".agents/plugins/marketplace.json").read_text())
+        entry = next(item for item in manifest["plugins"] if item["name"] == "komdosh-developer")
+        self.assertEqual(entry["policy"]["installation"], "AVAILABLE")
+        plugin = self.root / entry["source"]["path"]
+        skill = plugin / "skills/engineering-standards"
+        self.assertEqual(list((plugin / "skills").rglob("SKILL.md")), [skill / "SKILL.md"])
+        self.assertFalse(any(path.name in {"hooks", "scripts", "roles", ".mcp.json", "CLAUDE.md"}
+                             for path in plugin.rglob("*")))
+        self.validate()
+        (skill / "references/release.md").unlink()
+        self.validate("references/release.md")
+
     def test_linked_claims_helper_must_ship(self):
         script = self.plugin / "skills/komdosh-orchestrate/scripts/session_claims.py"
         script.unlink()

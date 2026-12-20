@@ -4,6 +4,8 @@ Give the main chat in Codex App a task with **fully autonomously implement** fol
 
 [Komdosh Architecture](plugins/komdosh-architecture) is a separate, optional design and review plugin in the same marketplace. It restores the detailed architecture workflows without installing the development agent team. Use `$komdosh-architecture:komdosh-design` for standalone architecture work; the shorter entrypoint in the development plugin still works.
 
+[Komdosh Developer](plugins/komdosh-developer) is an optional engineering standards plugin for implementation and review. Use `$komdosh-developer:engineering-standards` for focused checks on compatibility, data changes, verification and release safety without adopting a stack or an agent team.
+
 ## Install
 
 ```sh
@@ -14,6 +16,8 @@ codex plugin add komdosh-architect@komdosh-architect
 For an existing Git marketplace, run `codex plugin marketplace upgrade komdosh-architect` and `codex plugin add komdosh-architect@komdosh-architect`. Open a fresh Codex chat in the target workspace.
 
 To install the standalone architecture plugin instead (or alongside the development plugin), run `codex plugin add komdosh-architecture@komdosh-architect` after adding or upgrading the marketplace.
+
+To install the engineering standards plugin, run `codex plugin add komdosh-developer@komdosh-architect` after adding or upgrading the marketplace. The plugins can be installed independently.
 
 The plugin packages the role instructions with the skill. It can delegate through built-in agents immediately. To expose the named agent types to other workflows in a trusted project, run the bundled installer from the installed plugin directory (in a source checkout, first run `cd plugins/komdosh-architect`). Use Python 3.11+ or Python 3.9–3.10 with `tomli` installed in its virtual environment. Rerun it after an upgrade. Add `--check` to detect missing or stale roles without writing. Open a new chat after installing or refreshing native roles. It writes regular TOML files, refreshes unmodified managed definitions and reports conflicts with local edits.
 
