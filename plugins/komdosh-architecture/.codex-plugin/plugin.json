@@ -1,0 +1,34 @@
+{
+  "name": "komdosh-architecture",
+  "version": "1.0.0",
+  "description": "Standalone software architecture design and review for Codex.",
+  "author": {
+    "name": "Architecture Tools"
+  },
+  "homepage": "https://github.com/Komdosh/komdosh-architect",
+  "repository": "https://github.com/Komdosh/komdosh-architect",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "system-design",
+    "adr",
+    "service-design",
+    "observability"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Komdosh Architecture",
+    "shortDescription": "Design and review software architecture.",
+    "longDescription": "Develop evidence-backed architectural decisions, service and data boundaries, contracts, diagrams and production-readiness plans without installing the development orchestrator.",
+    "developerName": "Architecture Tools",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Use $komdosh-architecture:komdosh-design to design or review this software architecture."
+    ],
+    "brandColor": "#2563EB"
+  }
+}
