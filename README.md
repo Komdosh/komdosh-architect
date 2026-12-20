@@ -1,64 +1,133 @@
-# Komdosh Architect
+![Komdosh Architect. A development workflow for Codex. Plan, build, verify.](docs/assets/komdosh-architect-social.png)
 
-![Komdosh Architect for Codex: plan, build, verify](docs/assets/komdosh-architect-social.png)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#choose-a-plugin">Choose a plugin</a> ·
+  <a href="#example-prompts">Example prompts</a> ·
+  <a href="docs/workflow.md">Workspace setup</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
 
-**Give Codex the whole task. Get back a change with evidence.**
+**One agent writes the change. Another checks whether it works.**
 
-Komdosh Architect is an open-source [Codex plugin](plugins/komdosh-architect) for changes that need more than a patch. It plans around dependencies, assigns independent work, and has a separate tester check the integrated result. Use the architecture skill when you want a design or review without implementation.
+Komdosh Architect is a [Codex plugin](plugins/komdosh-architect) that turns a bug report or feature request into a plan, a patch, and an independent test report. The main chat coordinates the work. A separate tester checks the final revision against your acceptance criteria and flags anything it couldn't verify.
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Workspace setup](docs/workflow.md) · [Report an issue](https://github.com/Komdosh/komdosh-architect/issues) · [MIT License](LICENSE)
+Need a design review or a second opinion on a diff? The [two optional plugins](#choose-a-plugin) work on their own.
 
 ## Quick start
 
-With the Codex CLI installed:
+Add the marketplace and install the development plugin with the Codex CLI.
 
 ```sh
 codex plugin marketplace add https://github.com/Komdosh/komdosh-architect.git
 codex plugin add komdosh-architect@komdosh-architect
 ```
 
-Open a fresh Codex chat in your project. To hand off implementation, start the request with **fully autonomously implement** followed by the issue key or the outcome you want. Or invoke `$komdosh-architect:komdosh-orchestrate` directly. For architecture work, use `$komdosh-architect:komdosh-design`.
+Open a fresh Codex chat in your project. Give it a specific outcome and say where to stop.
 
-Already installed? Run `codex plugin marketplace upgrade komdosh-architect` and install the plugin again. See [workspace setup](docs/workflow.md) for optional named roles and parallel-session coordination.
+```text
+$komdosh-architect:komdosh-orchestrate
+Fix duplicate webhook processing. Reproduce the bug by sending the
+same event twice, then test two deliveries arriving at the same time.
+Both cases should create exactly one order. Keep the patch local.
+```
 
-### Optional architecture plugin
+For this task, look for a test that failed before the fix, the result of both delivery scenarios, and the exact revision or diff the tester checked. If the test environment can't run concurrent requests, that part stays open.
 
-[Komdosh Architecture](plugins/komdosh-architecture) provides [14 detailed design and review workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md). You can install it on its own or alongside the development plugin. After adding or upgrading the marketplace, run `codex plugin add komdosh-architecture@komdosh-architect` and open a fresh chat.
+<details>
+<summary>Try it in this repository with a small, local task</summary>
 
-Use `$komdosh-architecture:komdosh-design` for the detailed workflows. The development plugin still includes the shorter `$komdosh-architect:komdosh-design` skill.
+Open a clone of this repository in Codex. The queue tests use temporary SQLite databases and Python's standard library.
 
-### Optional engineering standards plugin
+```text
+$komdosh-architect:komdosh-orchestrate
+Add a regression test for the queue filter in tests/test_session_claims.py.
+Start two waiters, one for dev:a and one for dev:b. Verify that queue dev:a
+returns only the first waiter and that the unfiltered queue still shows both.
+Use a temporary registry. Leave the diff uncommitted.
+```
 
-[Komdosh Developer](plugins/komdosh-developer) provides [engineering standards](plugins/komdosh-developer/skills/engineering-standards/SKILL.md) for implementation and review across technology stacks. Use `$komdosh-developer:engineering-standards` to check change impact, API and event compatibility, data migrations, verification, release safety and data protection.
+Run the focused suite yourself from the repository root with Python 3.11 or later.
 
-You can install it independently of the other plugins. After adding or upgrading the marketplace, run `codex plugin add komdosh-developer@komdosh-architect` and open a fresh chat.
+```sh
+python3 -B -m unittest discover -s tests -p test_session_claims.py
+```
 
-## How it works
+</details>
 
-| Stage | What you get |
-| --- | --- |
-| Plan | Acceptance criteria, affected components, and a dependency-aware plan. If the bug is unclear, investigation comes first. |
-| Build | One implementer for a focused change; parallel work only when write scopes and dependencies allow it. |
-| Verify | A separate tester checks the final revision against the criteria and reports what passed, failed, or was not verified. |
-| Deliver | When authorized, delivery follows the project's existing release path. A push or green build is not reported as a verified deployment. |
+## Choose a plugin
 
-The plugin reads project guidance rather than imposing a language, framework, or CI system. It uses Codex's built-in agent capabilities and your existing ChatGPT sign-in. Agent work uses the same plan allowance.
+All three plugins work independently. The development plugin includes a compact architecture skill, so you can start with one install.
 
-## Explore the plugin
+| What you want to do | Plugin | What you get |
+| --- | --- | --- |
+| Implement a feature or fix a bug | [Komdosh Architect](plugins/komdosh-architect/skills/komdosh-orchestrate/SKILL.md) | A plan, parallel work where dependencies allow it, and an independent check of the final change |
+| Decide how a system should work | [Komdosh Architecture](plugins/komdosh-architecture) | [14 design and review workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md) covering service boundaries, data, capacity, diagrams, and architecture decisions |
+| Review the risks in a change | [Komdosh Developer](plugins/komdosh-developer) | [Engineering checks](plugins/komdosh-developer/skills/engineering-standards/SKILL.md) for callers, contracts, migrations, data protection, testing, and releases |
 
-- [Orchestration workflow](plugins/komdosh-architect/skills/komdosh-orchestrate/SKILL.md) for implementation and verification.
-- [Architecture workflow](plugins/komdosh-architect/skills/komdosh-design/SKILL.md) for boundaries, contracts, diagrams, reliability and design decisions.
-- [Workspace setup](docs/workflow.md) for agent roles, parallel work and release policy.
+After adding the marketplace, pick the command for the plugin you want. Open a fresh chat after installation.
+
+```sh
+codex plugin add komdosh-architecture@komdosh-architect
+```
+
+```sh
+codex plugin add komdosh-developer@komdosh-architect
+```
+
+To update, run `codex plugin marketplace upgrade komdosh-architect`, then repeat the install command for each plugin you use.
+
+## Example prompts
+
+The same webhook bug raises different questions before implementation and during review.
+
+### Trace the current design
+
+Use the [compact design skill](plugins/komdosh-architect/skills/komdosh-design/SKILL.md) included in the development plugin.
+
+```text
+$komdosh-architect:komdosh-design
+Trace a webhook from receipt to order creation. Where do we acknowledge
+delivery, and what happens if the worker crashes just before that point?
+Cite the relevant code. Keep this read-only.
+```
+
+### Compare two designs
+
+```text
+$komdosh-architecture:komdosh-design
+Compare a unique constraint on event IDs with a separate inbox table.
+Draw the retry path for each. Recommend one based on our transaction
+boundaries and how long the provider retries failed deliveries.
+```
+
+### Review the patch
+
+```text
+$komdosh-developer:engineering-standards
+Review this diff for duplicate orders during a rolling deployment.
+Can an old worker and a new worker process the same event? Show the
+failure sequence and identify the smallest test that would catch it.
+```
+
+## How parallel work stays independent
+
+Two chats can edit the same service in separate Git worktrees. If both need the same deployment target, the second waits its turn. A third chat targeting a different environment can proceed independently.
+
+On one machine, chats coordinate through a shared SQLite registry. The [coordination guide](plugins/komdosh-architect/skills/komdosh-orchestrate/references/parallel-sessions.md) explains how to inspect the queue, measure waits, and resume interrupted work.
+
+Your `AGENTS.md` supplies project conventions, test commands, and approval rules. Delivery requires authorization. The tester checks the deployed artifact and live behavior when the task calls for them.
+
+See [workspace setup](docs/workflow.md) for optional agent roles and the `fully autonomously implement` shortcut. Subagents share your Codex plan allowance.
 
 ## Contribute
 
-If a workflow misses a check, makes an assumption that does not fit your repo, or gets in your way, [open an issue](https://github.com/Komdosh/komdosh-architect/issues). Include what you asked Codex to do, what happened, and the plugin version. Leave out credentials and private project details.
+Found a case the tester missed? [Open an issue](https://github.com/Komdosh/komdosh-architect/issues/new) with a minimal prompt, the plugin version, and the expected and observed behavior. Remove credentials and private project details.
 
-If this helps you hand off work with more confidence, star the repo so you can find it again.
+<details>
+<summary>Validate changes</summary>
 
-## Validate changes
-
-The repository validator uses Python 3.11+ and PyYAML to parse the same metadata shipped to Codex. From the repository root, run the checks in a temporary virtual environment.
+Run the marketplace validator and test suite from the repository root with Python 3.11 or later.
 
 ```sh
 validation_env="$(mktemp -d)"
@@ -69,4 +138,8 @@ python3 -m venv "$validation_env"
 git diff --check
 ```
 
-Exercise the installed workflow from a fresh workspace using a disposable task, and verify an observable result independently of the workers. Roles and their routing are in [the orchestrator](plugins/komdosh-architect/skills/komdosh-orchestrate/SKILL.md).
+For workflow changes, try a disposable task in a fresh workspace. Check the result yourself and include what you observed in your pull request.
+
+</details>
+
+[MIT license](LICENSE)
