@@ -1,0 +1,18 @@
+# Komdosh Orchestrate
+
+Give the [orchestration skill](skills/komdosh-orchestrate/SKILL.md) a goal, observable acceptance criteria and a stopping point. The main chat delegates implementation and assigns a separate tester to verify the integrated change.
+
+```text
+$komdosh-architect:komdosh-orchestrate
+Add CSV export to the orders page. Split the API and UI work once
+the contract is clear. Have a separate tester export filtered orders
+and check row count, Unicode and quoted fields. Stop before publishing.
+```
+
+## What happens during a run
+
+- The planner identifies dependencies. The [compact design skill](skills/komdosh-design/SKILL.md) can resolve a design question without starting an implementation run.
+- Independent tasks can proceed in parallel. Separate worktrees let two chats edit the same service. The [coordination guide](skills/komdosh-orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
+- The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
+
+The package ID remains `komdosh-architect`. Existing prompts and workspace rules keep their original names.

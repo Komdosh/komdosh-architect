@@ -1,6 +1,15 @@
 # Komdosh Developer
 
-An optional set of implementation and review standards. The skill routes to the relevant checks without replacing the project's conventions, the architecture plugin, an orchestrator or a release approval process.
+Use the [engineering standards](skills/engineering-standards/SKILL.md) while writing, testing or reviewing code in your current chat. Codex follows the project’s existing tooling and conventions.
+
+```text
+$komdosh-developer:engineering-standards
+Add a CSV export for the current order filter. Use the existing query
+and permissions. Test empty results, commas and quoted fields. Run the
+focused tests and leave the patch local.
+```
+
+For a review, point to the diff and ask which callers might break, which tests would catch the problem and what remains unverified. Review requests stay read-only. This skill works without a separate team of agents.
 
 ## Where the standards came from
 

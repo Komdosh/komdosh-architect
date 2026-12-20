@@ -1,4 +1,8 @@
-# Workflow and workspace setup
+# Komdosh Orchestrate workspace setup
+
+[Architecture](../plugins/komdosh-architecture) and [Developer](../plugins/komdosh-developer) work in a single chat. This guide covers [Orchestrate](../plugins/komdosh-architect), which delegates work to agents. Its package ID remains `komdosh-architect`.
+
+## Optional agent roles
 
 The plugin packages the role instructions with the skill. It can delegate through built-in agents immediately. To expose the named agent types to other workflows in a trusted project, run the bundled installer from the installed plugin directory (in a source checkout, first run `cd plugins/komdosh-architect`). Use Python 3.11+ or Python 3.9–3.10 with `tomli` installed in its virtual environment. Rerun it after an upgrade. Add `--check` to detect missing or stale roles without writing. Open a new chat after installing or refreshing native roles. It writes regular TOML files, refreshes unmodified managed definitions and reports conflicts with local edits.
 

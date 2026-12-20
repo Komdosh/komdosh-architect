@@ -1,4 +1,5 @@
 interface:
-  display_name: "Komdosh Orchestrator"
-  short_description: "Delegate implementation and verify the integrated result."
+  display_name: "Komdosh Orchestrate"
+  short_description: "Coordinate implementation and independent testing."
+  brand_color: "#059669"
   default_prompt: "Use $komdosh-architect:komdosh-orchestrate to fully autonomously implement my task."

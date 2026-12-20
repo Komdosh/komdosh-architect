@@ -1,38 +1,86 @@
-![Komdosh plugins for Codex. Architect builds and verifies changes, Architecture designs systems, and Developer reviews code.](docs/assets/komdosh-architect-social.png)
+![Komdosh plugins for Codex. Architecture designs systems, Developer builds and tests code, and Orchestrate coordinates agents.](docs/assets/komdosh-architect-social.png)
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
   <a href="#choose-a-plugin">Choose a plugin</a> ·
-  <a href="#example-prompts">Example prompts</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#one-bug-three-ways-to-tackle-it">Example prompts</a> ·
   <a href="docs/workflow.md">Workspace setup</a> ·
-  <a href="LICENSE">MIT license</a>
+  <a href="#contribute">Contribute</a>
 </p>
 
-**One agent writes the change. Another checks whether it works.**
+# Komdosh plugins for Codex
 
-Komdosh Architect is a [Codex plugin](plugins/komdosh-architect) that turns a bug report or feature request into a plan, a patch, and an independent test report. The main chat coordinates the work. A separate tester checks the final revision against your acceptance criteria and flags anything it couldn't verify.
+A webhook arrives twice and creates two orders. Do you need to decide where to prevent duplicates, fix the handler yourself with Codex, or put a team of agents on the bug?
 
-Need a design review or a second opinion on a diff? The [two optional plugins](#choose-a-plugin) work on their own.
+## Choose a plugin
 
-## Quick start
+Each plugin works independently. Pick the one that matches the work you want to do in this chat.
 
-Add the marketplace and install the development plugin with the Codex CLI.
+| Plugin | Use it when… | What you get |
+| --- | --- | --- |
+| [Architecture](plugins/komdosh-architecture) | You’re choosing a design or reviewing an existing system. | A recommendation grounded in your code and contracts, with trade-offs and diagrams where useful. |
+| [Developer](plugins/komdosh-developer) | You’re writing, testing or reviewing a change in one chat. | A patch and focused tests, or review findings if you ask for a review. |
+| [Orchestrate](plugins/komdosh-architect) | You want to delegate a task from planning through independent testing. | A coordinated implementation and a separate tester’s verdict on the final revision. |
+
+## Install
+
+Add the marketplace once with the Codex CLI.
 
 ```sh
 codex plugin marketplace add https://github.com/Komdosh/komdosh-architect.git
-codex plugin add komdosh-architect@komdosh-architect
 ```
 
-Open a fresh Codex chat in your project. Give it a specific outcome and say where to stop.
+Run the command for your chosen plugin, then open a fresh chat in your project.
+
+| Plugin | Command |
+| --- | --- |
+| Architecture | `codex plugin add komdosh-architecture@komdosh-architect` |
+| Developer | `codex plugin add komdosh-developer@komdosh-architect` |
+| Orchestrate | `codex plugin add komdosh-architect@komdosh-architect` |
+
+Orchestrate keeps its original package ID, `komdosh-architect`. Existing prompts and workspace rules still work. To update, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
+
+## One bug, three ways to tackle it
+
+Suppose a payment provider retries a webhook after a timeout. The first request might still be running when the second arrives. Choose any one of these prompts.
+
+### Architecture · Where should we prevent duplicates?
+
+```text
+$komdosh-architecture:komdosh-design
+Trace the payment webhook from receipt to order creation. Compare a
+unique constraint on orders with a separate inbox table. Show what
+happens if a worker crashes after committing but before acknowledging
+the event. Recommend a design and cite the code. Keep this read-only.
+```
+
+Look for the transaction boundary and the key that identifies a retry. Explore the [14 architecture workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md) for deeper work on data ownership, service boundaries, capacity and more.
+
+### Developer · How do I fix this handler?
+
+```text
+$komdosh-developer:engineering-standards
+Reproduce the duplicate order with a failing test. Fix the handler
+using our existing persistence conventions. Test sequential retries,
+concurrent retries, and two distinct payments from the same customer.
+Run the relevant tests and leave the patch uncommitted.
+```
+
+The first two cases should each create one order. The third should create two. If you already have a patch, ask Developer to review the diff for races during a rolling deployment. The [engineering standards](plugins/komdosh-developer/skills/engineering-standards/SKILL.md) cover both implementation and review.
+
+### Orchestrate · Who implements and who verifies?
 
 ```text
 $komdosh-architect:komdosh-orchestrate
-Fix duplicate webhook processing. Reproduce the bug by sending the
-same event twice, then test two deliveries arriving at the same time.
-Both cases should create exactly one order. Keep the patch local.
+Delegate the duplicate-order fix. Have the team reproduce the bug,
+implement the fix and independently verify the integrated patch.
+Retries of one payment must create one order even under concurrency.
+Distinct payments must still create separate orders. Keep it local.
 ```
 
-For this task, look for a test that failed before the fix, the result of both delivery scenarios, and the exact revision or diff the tester checked. If the test environment can't run concurrent requests, that part stays open.
+The main chat plans the work and delegates independent tasks in parallel. A separate tester checks the final revision against the acceptance criteria. If concurrent delivery couldn’t be tested, the report should say so.
+
+Orchestrate also includes a [compact design skill](plugins/komdosh-architect/skills/komdosh-design/SKILL.md). Use `$komdosh-architect:komdosh-design` for a focused design question during planning. The standalone Architecture plugin adds the full set of workflows.
 
 <details>
 <summary>Try it in this repository with a small, local task</summary>
@@ -55,62 +103,7 @@ python3 -B -m unittest discover -s tests -p test_session_claims.py
 
 </details>
 
-## Choose a plugin
-
-All three plugins work independently. The development plugin includes a compact architecture skill, so you can start with one install.
-
-| What you want to do | Plugin | What you get |
-| --- | --- | --- |
-| Implement a feature or fix a bug | [Komdosh Architect](plugins/komdosh-architect/skills/komdosh-orchestrate/SKILL.md) | A plan, parallel work where dependencies allow it, and an independent check of the final change |
-| Decide how a system should work | [Komdosh Architecture](plugins/komdosh-architecture) | [14 design and review workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md) covering service boundaries, data, capacity, diagrams, and architecture decisions |
-| Review the risks in a change | [Komdosh Developer](plugins/komdosh-developer) | [Engineering checks](plugins/komdosh-developer/skills/engineering-standards/SKILL.md) for callers, contracts, migrations, data protection, testing, and releases |
-
-After adding the marketplace, pick the command for the plugin you want. Open a fresh chat after installation.
-
-```sh
-codex plugin add komdosh-architecture@komdosh-architect
-```
-
-```sh
-codex plugin add komdosh-developer@komdosh-architect
-```
-
-To update, run `codex plugin marketplace upgrade komdosh-architect`, then repeat the install command for each plugin you use.
-
-## Example prompts
-
-The same webhook bug raises different questions before implementation and during review.
-
-### Trace the current design
-
-Use the [compact design skill](plugins/komdosh-architect/skills/komdosh-design/SKILL.md) included in the development plugin.
-
-```text
-$komdosh-architect:komdosh-design
-Trace a webhook from receipt to order creation. Where do we acknowledge
-delivery, and what happens if the worker crashes just before that point?
-Cite the relevant code. Keep this read-only.
-```
-
-### Compare two designs
-
-```text
-$komdosh-architecture:komdosh-design
-Compare a unique constraint on event IDs with a separate inbox table.
-Draw the retry path for each. Recommend one based on our transaction
-boundaries and how long the provider retries failed deliveries.
-```
-
-### Review the patch
-
-```text
-$komdosh-developer:engineering-standards
-Review this diff for duplicate orders during a rolling deployment.
-Can an old worker and a new worker process the same event? Show the
-failure sequence and identify the smallest test that would catch it.
-```
-
-## How parallel work stays independent
+## How Orchestrate handles parallel work
 
 Two chats can edit the same service in separate Git worktrees. If both need the same deployment target, the second waits its turn. A third chat targeting a different environment can proceed independently.
 
@@ -122,7 +115,7 @@ See [workspace setup](docs/workflow.md) for optional agent roles and the `fully 
 
 ## Contribute
 
-Found a case the tester missed? [Open an issue](https://github.com/Komdosh/komdosh-architect/issues/new) with a minimal prompt, the plugin version, and the expected and observed behavior. Remove credentials and private project details.
+Found a problem with a plugin? [Open an issue](https://github.com/Komdosh/komdosh-architect/issues/new) with a minimal prompt, the plugin version, and the expected and observed behavior. Remove credentials and private project details.
 
 <details>
 <summary>Validate changes</summary>

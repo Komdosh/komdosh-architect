@@ -1,7 +1,7 @@
 {
   "name": "komdosh-architecture",
-  "version": "1.0.0",
-  "description": "Standalone software architecture design and review for Codex.",
+  "version": "1.0.1",
+  "description": "Design systems and review architecture decisions against code and contracts.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -18,8 +18,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Architecture",
-    "shortDescription": "Design and review software architecture.",
-    "longDescription": "Develop evidence-backed architectural decisions, service and data boundaries, contracts, diagrams and production-readiness plans without installing the development orchestrator.",
+    "shortDescription": "Compare designs and document architecture decisions.",
+    "longDescription": "Trace service boundaries, data ownership and failure paths. Choose among 14 workflows for diagrams, trade-offs and recommendations grounded in your project.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [
@@ -27,8 +27,9 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "Use $komdosh-architecture:komdosh-design to design or review this software architecture."
+      "Use $komdosh-architecture:komdosh-design to compare two designs for this system and recommend one.",
+      "Use $komdosh-architecture:komdosh-design to check our implementation against the agreed design. Keep it read-only."
     ],
-    "brandColor": "#2563EB"
+    "brandColor": "#0284C7"
   }
 }

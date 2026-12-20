@@ -75,8 +75,8 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_readme_has_plugin_directory_link(self):
         path = self.root / "README.md"
-        path.write_text(path.read_text().replace("[Codex plugin](plugins/komdosh-architect)",
-                                                "development plugin"))
+        path.write_text(path.read_text().replace("(plugins/komdosh-architect)",
+                                                "(plugins/komdosh-architect/README.md)"))
         self.validate("does not link to plugins/komdosh-architect")
 
     def test_skill_reference_must_ship_inside_plugin(self):

@@ -1,21 +1,9 @@
 {
   "name": "komdosh-architect",
   "interface": {
-    "displayName": "Komdosh Architect"
+    "displayName": "Komdosh Codex Plugins"
   },
   "plugins": [
-    {
-      "name": "komdosh-architect",
-      "source": {
-        "source": "local",
-        "path": "./plugins/komdosh-architect"
-      },
-      "policy": {
-        "installation": "INSTALLED_BY_DEFAULT",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools"
-    },
     {
       "name": "komdosh-architecture",
       "source": {
@@ -36,6 +24,18 @@
       },
       "policy": {
         "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "komdosh-architect",
+      "source": {
+        "source": "local",
+        "path": "./plugins/komdosh-architect"
+      },
+      "policy": {
+        "installation": "INSTALLED_BY_DEFAULT",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools"

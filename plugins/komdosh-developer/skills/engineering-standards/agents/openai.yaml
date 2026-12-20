@@ -1,4 +1,5 @@
 interface:
-  display_name: "Engineering Standards"
-  short_description: "Apply engineering checks without stack assumptions."
-  default_prompt: "Use $komdosh-developer:engineering-standards to review the risks and verification for this change."
+  display_name: "Komdosh Developer"
+  short_description: "Apply engineering standards to code, tests and reviews."
+  brand_color: "#9333EA"
+  default_prompt: "Use $komdosh-developer:engineering-standards to apply the relevant engineering checks to my task."

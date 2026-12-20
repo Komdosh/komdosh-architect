@@ -1,7 +1,7 @@
 {
   "name": "komdosh-architect",
-  "version": "2.7.0",
-  "description": "A Codex development team for planning, implementation, independent QA and delivery.",
+  "version": "2.7.1",
+  "description": "Coordinate agents through planning, parallel implementation, independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -17,9 +17,9 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "Komdosh Architect",
-    "shortDescription": "Coordinate a planner, implementer, tester and deployer.",
-    "longDescription": "The main Codex chat coordinates a dependency-aware plan, parallel developers, acceptance checks and authorized delivery. Workspace instructions supply project-specific checks and release policy.",
+    "displayName": "Komdosh Orchestrate",
+    "shortDescription": "Coordinate agents and verify the final change.",
+    "longDescription": "The main chat delegates independent tasks in parallel. A separate tester checks the integrated change against your acceptance criteria. Delivery follows your workspace rules and requires authorization.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [
@@ -31,6 +31,6 @@
       "Use $komdosh-architect:komdosh-orchestrate to fully autonomously implement the following task.",
       "Use $komdosh-architect:komdosh-design to review service boundaries and identify affected consumers."
     ],
-    "brandColor": "#2563EB"
+    "brandColor": "#059669"
   }
 }

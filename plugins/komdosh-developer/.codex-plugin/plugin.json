@@ -1,7 +1,7 @@
 {
   "name": "komdosh-developer",
-  "version": "1.0.0",
-  "description": "Stack-neutral engineering standards for implementation, review and release readiness.",
+  "version": "1.0.1",
+  "description": "Apply engineering standards while implementing, testing and reviewing code in one Codex chat.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -17,8 +17,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Developer",
-    "shortDescription": "Apply stack-neutral engineering standards.",
-    "longDescription": "Focused review and verification guidance for dependency impact, contracts, data changes, async effects and releases. Uses the workspace tooling without imposing a stack or an orchestrator.",
+    "shortDescription": "Build, test and review changes in your stack.",
+    "longDescription": "Follow project conventions to implement a change, test failure cases or review a diff. Check affected callers, contracts, migrations and release risks as needed.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [
@@ -26,8 +26,9 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "Use $komdosh-developer:engineering-standards to review the risks and verification for this change."
+      "Use $komdosh-developer:engineering-standards to implement this change and run focused tests. Keep the patch local.",
+      "Use $komdosh-developer:engineering-standards to review this diff for regressions and missing tests. Keep it read-only."
     ],
-    "brandColor": "#2563EB"
+    "brandColor": "#9333EA"
   }
 }

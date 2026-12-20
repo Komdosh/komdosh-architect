@@ -1,5 +1,5 @@
 interface:
-  display_name: "Komdosh Design"
-  short_description: "Design and review evidence-backed architecture."
-  brand_color: "#2563EB"
+  display_name: "Komdosh Architecture"
+  short_description: "Compare system designs and review architecture decisions."
+  brand_color: "#0284C7"
   default_prompt: "Use $komdosh-architecture:komdosh-design to design or review this software architecture."
