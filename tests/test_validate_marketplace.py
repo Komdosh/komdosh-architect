@@ -16,9 +16,10 @@ class MarketplaceTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for directory in (".agents", "plugins", "scripts"):
+        for directory in (".agents", "docs", "plugins", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory)
-        shutil.copy(ROOT / "README.md", self.root)
+        for file in ("README.md", "LICENSE"):
+            shutil.copy(ROOT / file, self.root)
         self.plugin = self.root / "plugins/komdosh-architect"
         self.design = self.plugin / "skills/komdosh-design"
 
@@ -42,7 +43,7 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_readme_has_plugin_directory_link(self):
         path = self.root / "README.md"
-        path.write_text(path.read_text().replace("[development plugin](plugins/komdosh-architect)",
+        path.write_text(path.read_text().replace("[Codex plugin](plugins/komdosh-architect)",
                                                 "development plugin"))
         self.validate("does not link to plugins/komdosh-architect")
 

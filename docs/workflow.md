@@ -1,0 +1,27 @@
+# Workflow and workspace setup
+
+The plugin packages the role instructions with the skill. It can delegate through built-in agents immediately. To expose the named agent types to other workflows in a trusted project, run the bundled installer from the installed plugin directory (in a source checkout, first run `cd plugins/komdosh-architect`). Use Python 3.11+ or Python 3.9–3.10 with `tomli` installed in its virtual environment. Rerun it after an upgrade. Add `--check` to detect missing or stale roles without writing. Open a new chat after installing or refreshing native roles. It writes regular TOML files, refreshes unmodified managed definitions and reports conflicts with local edits.
+
+```sh
+python3 skills/komdosh-orchestrate/scripts/install_roles.py /path/to/workspace
+```
+
+In workspaces upgraded from 2.2, the installer also refreshes the previously registered `komdosh-qa` and `komdosh-delivery` names as compatibility aliases for tester and deployer. New workspaces receive the current names.
+
+## Run multiple tasks
+
+Open one chat per issue. Each root claims its issue and uses a separate worktree per repository by default. If you request an existing checkout, the chat claims its physical path before switching branches and holds it through final verification. Other participating sessions can use different worktrees in parallel. Their branches can still have merge conflicts. Agents recheck the integration base and affected tests when landing changes. Shared devices, fixtures and deployment targets can require a short wait even when development is independent.
+
+Configure a common local registry path in the umbrella AGENTS.md when using several repositories or clones. The [coordination guide](../plugins/komdosh-architect/skills/komdosh-orchestrate/references/parallel-sessions.md) covers duplicate tasks, resource keys, inspecting active claims and resuming an interrupted chat. Coordination applies to sessions using that registry. Start fresh chats after upgrading; existing sessions need the same workflow before they can participate.
+
+## Adapt to a workspace
+
+The plugin owns agent roles, scheduling independent work, claim ownership, feedback and acceptance. A workspace supplies the task source, resource names, verification tools and authorized delivery route through its existing AGENTS.md. A small project can use a plain-text task and local QA with no tracker, CI or release environment.
+
+In the project's AGENTS.md route direct `fully autonomously implement <task>` requests to `$komdosh-architect:komdosh-orchestrate` and explicitly request delegation. Link local issue sources, verification commands, approval rules and release procedures there. To extend the graph, specify when the stage runs, its owner, the evidence it produces and what happens on failure. For example, after candidate QA a release agent can wait for CI on the accepted SHA and return the deployed digest for live QA. Quoting the trigger in a setup or review request does not start a development run.
+
+For a concrete example, a command-line tool might get its requirements from the prompt, use its test suite and an invocation on a sample file for QA, and publish packages only on an explicit release request. A multi-repository workspace can link a separate local policy from AGENTS.md for its task tracker, shared registry, acceptance environment and promotion rules. Both use the same installed plugin.
+
+## Upgrade from 1.x
+
+The former architecture entrypoint is now `$komdosh-architect:komdosh-design`. Replace old prompts pointing to the `architecture` skill. Architecture references remain available during planning. Acceptance and delivery are now stages with accountable agents. Once the plugin is active, remove any superseded project-local orchestration skill and planner/QA definitions from that project.
