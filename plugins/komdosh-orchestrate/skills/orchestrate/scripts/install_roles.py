@@ -54,14 +54,13 @@ def packaged_roles():
 
 def matches_packaged_link(target: Path, source: Path, body: bytes) -> bool:
     linked = target.resolve()
-    role_path = Path("skills/komdosh-orchestrate/roles") / target.name
-    old_layout = Path("plugins/komdosh-architect") / role_path
-    layout = Path("plugins/komdosh-orchestrate") / role_path
-    if linked.match(str(old_layout)):
-        # A source checkout may already have moved the package while the workspace still links to 2.x.
-        if not linked.exists():
-            linked = linked.parents[len(old_layout.parts) - 1] / layout
-    elif linked != source and not linked.match(str(layout)):
+    layout = Path("plugins/komdosh-orchestrate/skills/orchestrate/roles") / target.name
+    # 2.x used the old package name and 3.x still used the old skill name.
+    legacy = any(linked.match(f"plugins/{package}/skills/komdosh-orchestrate/roles/{target.name}")
+                 for package in ("komdosh-architect", "komdosh-orchestrate"))
+    if legacy and not linked.exists():
+        linked = linked.parents[len(layout.parts) - 1] / layout
+    elif not legacy and linked != source and not linked.match(str(layout)):
         return False
     if not linked.is_file():
         # A 2.0 source link can dangle after the source checkout adopts the new name.

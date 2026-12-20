@@ -268,7 +268,7 @@ def validate_readme(plugin_names: list[str], known_refs: set[str], errors: list[
 
 
 def validate_roles(errors: list[str]) -> None:
-    skill = ROOT / "plugins/komdosh-orchestrate/skills/komdosh-orchestrate"
+    skill = ROOT / "plugins/komdosh-orchestrate/skills/orchestrate"
     entrypoint = skill / "SKILL.md"
     if not entrypoint.is_file():
         errors.append("Missing orchestrator SKILL.md")

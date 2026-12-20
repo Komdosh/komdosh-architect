@@ -38,7 +38,7 @@ Run the command for your chosen plugin, then open a fresh chat in your project.
 | Developer | `codex plugin add komdosh-developer@komdosh-architect` |
 | Orchestrate | `codex plugin add komdosh-orchestrate@komdosh-architect` |
 
-The marketplace and GitHub repository are both named `komdosh-architect`. If you installed Orchestrate before 3.0, follow the [one-time migration](docs/workflow.md#upgrade-from-2x) first. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
+The marketplace and GitHub repository are both named `komdosh-architect`. Upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
 
 ## One bug, three ways to tackle it
 
@@ -71,7 +71,7 @@ The first two cases should each create one order. The third should create two. I
 ### Orchestrate · Who implements and who verifies?
 
 ```text
-$komdosh-orchestrate:komdosh-orchestrate
+$komdosh-orchestrate:orchestrate
 Delegate the duplicate-order fix. Have the team reproduce the bug,
 implement the fix and independently verify the integrated patch.
 Retries of one payment must create one order even under concurrency.
@@ -88,7 +88,7 @@ Orchestrate also includes a [compact design skill](plugins/komdosh-orchestrate/s
 Open a clone of this repository in Codex. The queue tests use temporary SQLite databases and Python's standard library.
 
 ```text
-$komdosh-orchestrate:komdosh-orchestrate
+$komdosh-orchestrate:orchestrate
 Add a regression test for the queue filter in tests/test_session_claims.py.
 Start two waiters, one for dev:a and one for dev:b. Verify that queue dev:a
 returns only the first waiter and that the unfiltered queue still shows both.
@@ -107,7 +107,7 @@ python3 -B -m unittest discover -s tests -p test_session_claims.py
 
 Two chats can edit the same service in separate Git worktrees. If both need the same deployment target, the second waits its turn. A third chat targeting a different environment can proceed independently.
 
-On one machine, chats coordinate through a shared SQLite registry. The [coordination guide](plugins/komdosh-orchestrate/skills/komdosh-orchestrate/references/parallel-sessions.md) explains how to inspect the queue, measure waits, and resume interrupted work.
+On one machine, chats coordinate through a shared SQLite registry. The [coordination guide](plugins/komdosh-orchestrate/skills/orchestrate/references/parallel-sessions.md) explains how to inspect the queue, measure waits, and resume interrupted work.
 
 Your `AGENTS.md` supplies project conventions, test commands, and approval rules. Delivery requires authorization. The tester checks the deployed artifact and live behavior when the task calls for them.
 

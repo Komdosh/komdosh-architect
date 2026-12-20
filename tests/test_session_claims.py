@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 
 SCRIPT = (Path(__file__).resolve().parents[1] / "plugins/komdosh-orchestrate/skills"
-          / "komdosh-orchestrate/scripts/session_claims.py")
+          / "orchestrate/scripts/session_claims.py")
 
 
 class SessionClaimTests(unittest.TestCase):

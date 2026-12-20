@@ -64,7 +64,7 @@ class MarketplaceTests(unittest.TestCase):
         self.validate("references/release.md")
 
     def test_linked_claims_helper_must_ship(self):
-        script = self.plugin / "skills/komdosh-orchestrate/scripts/session_claims.py"
+        script = self.plugin / "skills/orchestrate/scripts/session_claims.py"
         script.unlink()
         self.validate("session_claims.py")
 
@@ -101,14 +101,14 @@ class MarketplaceTests(unittest.TestCase):
                 path.write_text(original)
 
     def test_native_model_has_expected_type(self):
-        role = self.plugin / "skills/komdosh-orchestrate/roles/komdosh-tester.toml"
+        role = self.plugin / "skills/orchestrate/roles/komdosh-tester.toml"
         with role.open("a") as out:
             out.write("\nmodel = 11\n")
         self.validate("model")
 
     def test_default_prompt_identifies_own_skill(self):
         ui = self.design / "agents/openai.yaml"
-        ui.write_text(ui.read_text().replace(":komdosh-design", ":komdosh-orchestrate"))
+        ui.write_text(ui.read_text().replace(":komdosh-design", ":orchestrate"))
         self.validate("default_prompt")
 
     def test_frontmatter_is_valid_yaml(self):

@@ -1,5 +1,5 @@
 ---
-name: komdosh-orchestrate
+name: orchestrate
 description: Coordinate a development task through planning, parallel implementation, independent acceptance QA and scoped delivery. Use for a direct “fully autonomously implement …” request or an explicit request for this workflow.
 ---
 

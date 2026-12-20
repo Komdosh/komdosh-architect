@@ -10,7 +10,7 @@ import unittest
 
 
 PLUGIN = Path(__file__).resolve().parents[1] / "plugins/komdosh-orchestrate"
-SKILL = Path("skills/komdosh-orchestrate")
+SKILL = Path("skills/orchestrate")
 ROLE = "komdosh-planner.toml"
 
 
@@ -127,16 +127,18 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), old.replace(b"komdosh-architect", b"komdosh-orchestrate", 1))
         self.run_installer("--check")
 
-    def test_source_link_after_package_move(self):
-        checkout = self.root.parent / "checkout/plugins/komdosh-architect"
-        shutil.copytree(self.plugin, checkout)
+    def test_source_link_after_package_or_skill_move(self):
+        plugins = self.root.parent / "checkout/plugins"
+        shutil.copytree(self.plugin, plugins / "komdosh-orchestrate")
         self.targets.mkdir(parents=True)
         target = self.targets / ROLE
-        target.symlink_to(checkout / SKILL / "roles" / ROLE)
-        checkout.rename(checkout.with_name("komdosh-orchestrate"))
-        self.run_installer()
-        self.assertFalse(target.is_symlink())
-        self.run_installer("--check")
+        for package in ("komdosh-architect", "komdosh-orchestrate"):
+            with self.subTest(package=package):
+                target.unlink(missing_ok=True)
+                target.symlink_to(plugins / package / "skills/komdosh-orchestrate/roles" / ROLE)
+                self.run_installer()
+                self.assertFalse(target.is_symlink())
+                self.run_installer("--check")
 
     def test_separate_checkout_link(self):
         checkout = self.root.parent / "checkout/plugins/komdosh-orchestrate"
