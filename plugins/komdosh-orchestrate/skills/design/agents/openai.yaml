@@ -2,4 +2,4 @@ interface:
   display_name: "Orchestrate · Design"
   short_description: "Resolve a focused design question during planning."
   brand_color: "#059669"
-  default_prompt: "Use $komdosh-orchestrate:komdosh-design to design or review this software architecture."
+  default_prompt: "Use $komdosh-orchestrate:design to design or review this software architecture."

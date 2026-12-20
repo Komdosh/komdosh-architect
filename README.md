@@ -38,7 +38,7 @@ Run the command for your chosen plugin, then open a fresh chat in your project.
 | Developer | `codex plugin add komdosh-developer@komdosh-architect` |
 | Orchestrate | `codex plugin add komdosh-orchestrate@komdosh-architect` |
 
-The marketplace and GitHub repository are both named `komdosh-architect`. Upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
+The marketplace and GitHub repository are both named `komdosh-architect`. Using a previous version of the [design skill](docs/workflow.md#upgrade-the-design-skill) or upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use.
 
 ## One bug, three ways to tackle it
 
@@ -47,14 +47,14 @@ Suppose a payment provider retries a webhook after a timeout. The first request 
 ### Architecture · Where should we prevent duplicates?
 
 ```text
-$komdosh-architecture:komdosh-design
+$komdosh-architecture:design
 Trace the payment webhook from receipt to order creation. Compare a
 unique constraint on orders with a separate inbox table. Show what
 happens if a worker crashes after committing but before acknowledging
 the event. Recommend a design and cite the code. Keep this read-only.
 ```
 
-Look for the transaction boundary and the key that identifies a retry. Explore the [14 architecture workflows](plugins/komdosh-architecture/skills/komdosh-design/references/workflows/README.md) for deeper work on data ownership, service boundaries, capacity and more.
+Look for the transaction boundary and the key that identifies a retry. Explore the [14 architecture workflows](plugins/komdosh-architecture/skills/design/references/workflows/README.md) for deeper work on data ownership, service boundaries, capacity and more.
 
 ### Developer · How do I fix this handler?
 
@@ -80,7 +80,7 @@ Distinct payments must still create separate orders. Keep it local.
 
 The main chat plans the work and delegates independent tasks in parallel. A separate tester checks the final revision against the acceptance criteria. If concurrent delivery couldn’t be tested, the report should say so.
 
-Orchestrate also includes a [compact design skill](plugins/komdosh-orchestrate/skills/komdosh-design/SKILL.md). Use `$komdosh-orchestrate:komdosh-design` for a focused design question during planning. The standalone Architecture plugin adds the full set of workflows.
+Orchestrate also includes a [compact design skill](plugins/komdosh-orchestrate/skills/design/SKILL.md). Use `$komdosh-orchestrate:design` for a focused design question during planning. The standalone Architecture plugin adds the full set of workflows.
 
 <details>
 <summary>Try it in this repository with a small, local task</summary>

@@ -1,6 +1,6 @@
 {
   "name": "komdosh-architecture",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Design systems and review architecture decisions against code and contracts.",
   "author": {
     "name": "Architecture Tools"
@@ -27,8 +27,8 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "Use $komdosh-architecture:komdosh-design to compare two designs for this system and recommend one.",
-      "Use $komdosh-architecture:komdosh-design to check our implementation against the agreed design. Keep it read-only."
+      "Use $komdosh-architecture:design to compare two designs for this system and recommend one.",
+      "Use $komdosh-architecture:design to check our implementation against the agreed design. Keep it read-only."
     ],
     "brandColor": "#0284C7"
   }

@@ -1,5 +1,5 @@
 ---
-name: komdosh-design
+name: design
 description: Design or review service and data boundaries, contracts, reliability, security or architecture decisions. Use independently for architecture work or during planning when a decision changes implementation.
 ---
 

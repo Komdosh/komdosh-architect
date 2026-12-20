@@ -1,5 +1,5 @@
 ---
-name: komdosh-design
+name: design
 description: Design or review software architecture covering requirements, service and data boundaries, contracts, diagrams, reliability, observability and ADRs. Use for architecture work independent of implementation and delivery.
 ---
 

@@ -21,7 +21,7 @@ class MarketplaceTests(unittest.TestCase):
         for file in ("README.md", "LICENSE"):
             shutil.copy(ROOT / file, self.root)
         self.plugin = self.root / "plugins/komdosh-orchestrate"
-        self.design = self.plugin / "skills/komdosh-design"
+        self.design = self.plugin / "skills/design"
 
     def validate(self, expected_error=None):
         result = subprocess.run([sys.executable, self.root / "scripts/validate_marketplace.py"],
@@ -40,12 +40,12 @@ class MarketplaceTests(unittest.TestCase):
         self.assertEqual(architecture["policy"]["installation"], "AVAILABLE")
         plugin = self.root / architecture["source"]["path"]
         self.assertEqual([p.parent.name for p in (plugin / "skills").rglob("SKILL.md")],
-                         ["komdosh-design"])
+                         ["design"])
         self.assertFalse(list(plugin.rglob("install_roles.py")))
         self.validate()
 
     def test_restored_architecture_workflow_must_ship(self):
-        index = (self.root / "plugins/komdosh-architecture/skills/komdosh-design/references"
+        index = (self.root / "plugins/komdosh-architecture/skills/design/references"
                  / "workflows/architecture-domain-modeler/index.md")
         index.unlink()
         self.validate("architecture-domain-modeler/index.md")
@@ -106,9 +106,18 @@ class MarketplaceTests(unittest.TestCase):
             out.write("\nmodel = 11\n")
         self.validate("model")
 
+    def test_workflow_and_planner_must_reference_existing_skills(self):
+        for path in (self.root / "docs/workflow.md",
+                     self.plugin / "skills/orchestrate/roles/komdosh-planner.toml"):
+            with self.subTest(path=path):
+                original = path.read_text()
+                path.write_text(original.replace("$komdosh-orchestrate:design", "$komdosh-orchestrate:missing"))
+                self.validate("references unknown skill $komdosh-orchestrate:missing")
+                path.write_text(original)
+
     def test_default_prompt_identifies_own_skill(self):
         ui = self.design / "agents/openai.yaml"
-        ui.write_text(ui.read_text().replace(":komdosh-design", ":orchestrate"))
+        ui.write_text(ui.read_text().replace(":design", ":orchestrate"))
         self.validate("default_prompt")
 
     def test_frontmatter_is_valid_yaml(self):

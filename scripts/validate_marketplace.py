@@ -242,11 +242,11 @@ def validate_marketplace(errors: list[str]) -> tuple[list[str], set[str]]:
 
 
 def validate_namespaced_refs(known_refs: set[str], errors: list[str]) -> None:
-    files = [ROOT / "README.md"]
+    files = [ROOT / "README.md", ROOT / "docs/workflow.md"]
     files.extend(
         path
         for path in (ROOT / "plugins").rglob("*")
-        if path.is_file() and path.suffix in {".md", ".json", ".yaml", ".yml"}
+        if path.is_file() and path.suffix in {".md", ".json", ".yaml", ".yml", ".toml"}
     )
     for path in sorted(set(files)):
         for plugin_name, skill_name in SKILL_REF_RE.findall(path.read_text(errors="ignore")):

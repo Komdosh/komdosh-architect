@@ -26,6 +26,15 @@ In the project's AGENTS.md route direct `fully autonomously implement <task>` re
 
 For a concrete example, a command-line tool might get its requirements from the prompt, use its test suite and an invocation on a sample file for QA, and publish packages only on an explicit release request. A multi-repository workspace can link a separate local policy from AGENTS.md for its task tracker, shared registry, acceptance environment and promotion rules. Both use the same installed plugin.
 
+## Upgrade the design skill
+
+Orchestrate 5 and Architecture 2 both use `design` as the skill name. Update the marketplace with `codex plugin marketplace upgrade komdosh-architect` and repeat the [install command](../README.md#install) for each plugin you use.
+
+- Use `$komdosh-orchestrate:design` for the compact skill bundled with Orchestrate. Refresh [native roles](#optional-agent-roles) if you installed them so the planner uses the new name.
+- Use `$komdosh-architecture:design` for the standalone Architecture plugin with 14 workflows.
+
+Update prompts and workspace rules, then start a fresh chat.
+
 ## Upgrade from 3.x
 
 Version 4 shortens the orchestration skill name to `orchestrate`. Update the marketplace and reinstall the same package.
@@ -35,7 +44,7 @@ codex plugin marketplace upgrade komdosh-architect
 codex plugin add komdosh-orchestrate@komdosh-architect
 ```
 
-Use `$komdosh-orchestrate:orchestrate` in prompts and workspace rules. Point any scripts that call the bundled helpers directly at `skills/orchestrate/scripts/`. The design skill remains `$komdosh-orchestrate:komdosh-design`. Start a fresh chat after updating.
+Use `$komdosh-orchestrate:orchestrate` in prompts and workspace rules. Point any scripts that call the bundled helpers directly at `skills/orchestrate/scripts/`. Follow the [design skill instructions](#upgrade-the-design-skill) for the new design command and planner role.
 
 ## Upgrade from 2.x
 
@@ -47,8 +56,8 @@ codex plugin add komdosh-orchestrate@komdosh-architect
 codex plugin remove komdosh-architect@komdosh-architect
 ```
 
-Update both the package and skill names in prompts and workspace rules. The current commands are `$komdosh-orchestrate:orchestrate` and `$komdosh-orchestrate:komdosh-design`. If you installed [native roles](#optional-agent-roles), rerun the installer. It recognizes the previous package’s ownership markers and preserves local edits. Start a fresh chat.
+Update both the package and skill names in prompts and workspace rules. The current commands are `$komdosh-orchestrate:orchestrate` and `$komdosh-orchestrate:design`. If you installed [native roles](#optional-agent-roles), rerun the installer. It recognizes the previous package’s ownership markers and preserves local edits. Start a fresh chat.
 
 ## Upgrade from 1.x
 
-The former architecture entrypoint is now `$komdosh-orchestrate:komdosh-design`. Replace old prompts pointing to the `architecture` skill. Architecture references remain available during planning. Acceptance and delivery are now stages with accountable agents. Once the plugin is active, remove any superseded project-local orchestration skill and planner/QA definitions from that project.
+The former architecture entrypoint is now `$komdosh-orchestrate:design`. Replace old prompts pointing to the `architecture` skill. Architecture references remain available during planning. Acceptance and delivery are now stages with accountable agents. Once the plugin is active, remove any superseded project-local orchestration skill and planner/QA definitions from that project.
