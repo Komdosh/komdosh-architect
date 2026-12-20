@@ -36,57 +36,128 @@ def normalize_key(key):
     return key.strip().casefold()
 
 
-def coordinate(registry, action, keys, owner, previous=None):
+# Only waiting processes refresh tickets. An acquired claim never expires.
+TICKET_TTL = 30
+
+
+def inspect_registry(db, action, keys, owner):
+    db.execute("BEGIN")
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if action == "queue":
+        if "waiters" not in tables:
+            return []
+        rows = db.execute("SELECT ticket, owner, resources, since FROM waiters "
+                          "WHERE heartbeat >= ? ORDER BY ticket", (time.time() - TICKET_TTL,))
+        return [dict(ticket=t, owner=o, keys=json.loads(k), since=s) for t, o, k, s in rows
+                if not keys or set(keys).intersection(json.loads(k))]
+    if action == "timeline":
+        if "events" not in tables:
+            return []
+        rows = db.execute("SELECT at, action, resources, wait_ms FROM events WHERE owner=? ORDER BY rowid",
+                          (owner,))
+        return [dict(at=t, action=a, keys=json.loads(k), wait_ms=w) for t, a, k, w in rows]
+    if "claims" not in tables:
+        return []
+    return [dict(key=k, owner=o, since=s) for k, o, s in db.execute(
+        "SELECT key, owner, since FROM claims ORDER BY key") if not keys or k in keys]
+
+
+def blockers(db, keys, holders, owner, action, previous, ticket):
+    if action == "transfer":
+        return {k: holders.get(k) for k in keys if holders.get(k) != previous}
+    conflicts = {k: o for k, o in holders.items() if o != owner or action == "run"}
+    if action != "release":
+        # Even a nonblocking request must respect earlier overlapping tickets.
+        for number, other, requested in db.execute("SELECT ticket, owner, resources FROM waiters ORDER BY ticket"):
+            if number == ticket:
+                break
+            for key in set(keys).intersection(json.loads(requested)):
+                if key not in holders:
+                    conflicts.setdefault(key, other)
+    return conflicts
+
+
+def mutate(db, action, keys, owner, previous, wait):
+    start = time.monotonic()
+    ticket = None
+    outcome = "cancelled"
+    resources = json.dumps(keys)
+    params = ",".join("?" for _ in keys)
+    try:
+        while True:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                now = time.time()
+                elapsed = time.monotonic() - start
+                db.execute("DELETE FROM waiters WHERE heartbeat < ?", (now - TICKET_TTL,))
+                holders = dict(db.execute(f"SELECT key, owner FROM claims WHERE key IN ({params})", keys))
+                conflicts = blockers(db, keys, holders, owner, action, previous, ticket)
+                if ticket is not None:
+                    if not db.execute("UPDATE waiters SET heartbeat=? WHERE ticket=?", (now, ticket)).rowcount:
+                        raise Conflict("Waiting ticket expired. Recheck state before retrying.")
+                if wait and elapsed >= wait:
+                    outcome = "timeout"
+                    raise Conflict("Timed out waiting for " + resources)
+                if not conflicts:
+                    if action == "release":
+                        db.executemany("DELETE FROM claims WHERE key=? AND owner=?", [(k, owner) for k in keys])
+                    elif action == "transfer":
+                        db.executemany("UPDATE claims SET owner=?, since=? WHERE key=? AND owner=?",
+                                       [(owner, int(now), k, previous) for k in keys])
+                    else:
+                        db.executemany("INSERT OR IGNORE INTO claims VALUES (?, ?, ?)",
+                                       [(k, owner, int(now)) for k in keys])
+                    if ticket is not None:
+                        db.execute("DELETE FROM waiters WHERE ticket=?", (ticket,))
+                    db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)",
+                               (now, owner, action, resources, round(elapsed * 1000)))
+                    return dict(action=action, owner=owner, keys=keys)
+                if not wait or owner in holders.values():
+                    raise Conflict(json.dumps(conflicts))
+                if ticket is None:
+                    ticket = db.execute("INSERT INTO waiters(owner, resources, since, heartbeat) "
+                                        "VALUES (?, ?, ?, ?)", (owner, resources, now, now)).lastrowid
+            remaining = wait - elapsed
+            time.sleep(min(1, remaining, max(.02, remaining / 4)))
+    except BaseException:
+        if ticket is not None or outcome == "timeout":
+            with db:
+                db.execute("DELETE FROM waiters WHERE ticket=?", (ticket,))
+                db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)",
+                           (time.time(), owner, outcome, resources, round((time.monotonic() - start) * 1000)))
+        raise
+
+
+def coordinate(registry, action, keys, owner, previous=None, wait=0):
     if not registry.is_absolute():
         raise ValueError("The registry path must be absolute and shared by all sessions.")
     keys = sorted({normalize_key(key) for key in keys})
     if any(not key or ":" not in key or not all(key.split(":", 1)) for key in keys):
         raise ValueError("Use scoped keys such as task:issue-123 or resource:name.")
-    if action != "status" and (not keys or not (owner or "").strip()):
-        raise ValueError("Mutations require keys and the root session identity.")
+    if action not in ("status", "queue") and not (owner or "").strip():
+        raise ValueError("Supply the root session identity.")
+    if action in ("status", "queue", "timeline"):
+        if not registry.exists():
+            return []
+        with closing(sqlite3.connect(registry.as_uri() + "?mode=ro", uri=True, timeout=15)) as db:
+            return inspect_registry(db, action, keys, owner)
+    if not keys or wait < 0:
+        raise ValueError("Supply resource keys and a nonnegative wait.")
     if action == "transfer" and (not (previous or "").strip() or previous == owner):
         raise ValueError("Transfer requires a distinct previous owner.")
-    if action == "status" and not registry.exists():
-        return []
-    if action == "status":
-        connection = sqlite3.connect(registry.as_uri() + "?mode=ro", uri=True, timeout=15)
-    else:
-        registry.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(registry, timeout=15)
-    with closing(connection) as db, db:
-        if action == "status":
-            db.execute("BEGIN")
-            if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").fetchone():
-                return []
-        else:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute("CREATE TABLE IF NOT EXISTS claims "
-                       "(key TEXT PRIMARY KEY, owner TEXT NOT NULL, since INTEGER NOT NULL)")
-        if keys:
-            params = ",".join("?" for _ in keys)
-            rows = db.execute(f"SELECT key, owner, since FROM claims WHERE key IN ({params}) "
-                              "ORDER BY key", keys).fetchall()
-        else:
-            rows = db.execute("SELECT key, owner, since FROM claims ORDER BY key").fetchall()
-        if action == "status":
-            return [dict(key=k, owner=o, since=t) for k, o, t in rows]
-
-        holders = {key: held_by for key, held_by, _ in rows}
-        required = previous if action == "transfer" else owner
-        conflicts = {k: held_by for k, held_by in holders.items() if held_by != required}
-        if action == "transfer":
-            conflicts.update({k: None for k in keys if k not in holders})
-        if conflicts:
-            raise Conflict(json.dumps(conflicts))
-        if action == "release":
-            db.executemany("DELETE FROM claims WHERE key=? AND owner=?", [(k, owner) for k in keys])
-        elif action == "transfer":
-            db.executemany("UPDATE claims SET owner=?, since=? WHERE key=? AND owner=?",
-                           [(owner, int(time.time()), k, previous) for k in keys])
-        else:
-            db.executemany("INSERT OR IGNORE INTO claims VALUES (?, ?, ?)",
-                           [(k, owner, int(time.time())) for k in keys])
-    return dict(action=action, owner=owner, keys=keys)
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(registry, timeout=15)) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS claims "
+                   "(key TEXT PRIMARY KEY, owner TEXT NOT NULL, since INTEGER NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS waiters "
+                   "(ticket INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, resources TEXT, since REAL, heartbeat REAL)")
+        db.execute("CREATE TABLE IF NOT EXISTS events "
+                   "(at REAL, owner TEXT, action TEXT, resources TEXT, wait_ms INTEGER)")
+        if action == "mark":
+            with db:
+                db.execute("INSERT INTO events VALUES (?, ?, ?, ?, 0)", (time.time(), owner, action, json.dumps(keys)))
+            return dict(action=action, owner=owner, keys=keys)
+        return mutate(db, action, keys, owner, previous, wait)
 
 
 def main():
@@ -95,18 +166,38 @@ def main():
     parser.add_argument("--owner", default=os.environ.get("CODEX_THREAD_ID"),
                         help="root chat ID (defaults to CODEX_THREAD_ID)")
     actions = parser.add_subparsers(dest="action", required=True)
-    for name in ("claim", "release", "status", "transfer"):
+    actions.add_parser("timeline").set_defaults(keys=[], checkout=[])
+    for name in ("claim", "run", "release", "status", "queue", "transfer", "mark"):
         sub = actions.add_parser(name)
         sub.add_argument("keys", nargs="*")
         sub.add_argument("--checkout", type=Path, action="append", default=[], metavar="DIR",
                          help="include the Git worktree containing DIR (repeatable)")
         if name == "transfer":
             sub.add_argument("--from-owner", required=True)
-    args = parser.parse_args()
+        if name in ("claim", "run"):
+            sub.add_argument("--wait", type=int, default=0, metavar="SECONDS",
+                             help="queue for overlapping resources until this deadline")
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv and "run" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    command = argv[split + 1:]
+    if (args.action == "run") != bool(command):
+        parser.error("Use run KEY... -- COMMAND [ARG...] for a scoped operation.")
     try:
         keys = args.keys + [checkout_key(directory) for directory in args.checkout]
         result = coordinate(args.registry, args.action, keys, args.owner,
-                            getattr(args, "from_owner", None))
+                            getattr(args, "from_owner", None), getattr(args, "wait", 0))
+        if command:
+            try:
+                code = subprocess.run(command).returncode
+            except OSError:
+                coordinate(args.registry, "release", keys, args.owner)
+                raise
+            if code:
+                print("Operation failed. Claims retained for reconciliation: " + json.dumps(keys), file=sys.stderr)
+                return code if code > 0 else 128 - code
+            coordinate(args.registry, "release", keys, args.owner)
+            return 0
     except Conflict as exc:
         print(f"Claim conflict: {exc}", file=sys.stderr)
         return 3

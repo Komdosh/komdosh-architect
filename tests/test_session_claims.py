@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import sqlite3
+import time
 from pathlib import Path
 import subprocess
 import sys
@@ -129,3 +131,98 @@ class SessionClaimTests(unittest.TestCase):
             with self.subTest(owner=owner):
                 self.assertEqual(self.request(owner, "claim", "task:A").returncode, 1)
         self.assertFalse(self.registry.exists())
+
+    def waiter(self, owner, *keys, wait=15):
+        proc = subprocess.Popen([sys.executable, SCRIPT, "--registry", self.registry, "--owner",
+                                 owner, "claim", "--wait", str(wait), *keys],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(proc.communicate)
+        self.addCleanup(proc.kill)
+        for _ in range(50):
+            queue = self.request("observer", "queue")
+            self.assertEqual(queue.returncode, 0, queue.stderr)
+            if owner in [r["owner"] for r in json.loads(queue.stdout)]:
+                return proc
+            time.sleep(.05)
+        self.fail("waiter did not register")
+
+    def test_fifo_across_sets_without_blocking_disjoint_work(self):
+        self.request("first", "claim", "dev:a")
+        second = self.waiter("second", "dev:a", "promote:b")
+        third = self.waiter("third", "promote:b")
+        self.assertEqual(self.request("late", "claim", "promote:b").returncode, 3)
+        self.assertEqual(self.request("free", "claim", "dev:c").returncode, 0)
+        self.assertEqual(self.owners(), {"dev:a": "first", "dev:c": "free"})
+        self.request("first", "release", "dev:a")
+        self.assertEqual(second.wait(timeout=5), 0)
+        self.assertEqual(self.owners()["promote:b"], "second")
+        self.assertIsNone(third.poll())
+        self.request("second", "release", "promote:b")
+        self.assertEqual(third.wait(timeout=5), 0)
+        self.assertEqual(self.owners()["promote:b"], "third")
+
+    def test_short_wait_can_acquire_before_timeout(self):
+        self.request("first", "claim", "dev:a")
+        waiting = self.waiter("second", "dev:a", wait=1)
+        self.request("first", "release", "dev:a")
+        self.assertEqual(waiting.wait(timeout=3), 0)
+        self.assertEqual(self.owners(), {"dev:a": "second"})
+
+    def test_timeout_removes_ticket_and_preserves_existing_owner(self):
+        self.request("first", "claim", "dev:a")
+        result = self.request("second", "claim", "--wait", "1", "dev:a", "promote:b")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(self.owners(), {"dev:a": "first"})
+        self.assertEqual(json.loads(self.request("observer", "queue").stdout), [])
+        events = json.loads(self.request("second", "timeline").stdout)
+        self.assertEqual([r["action"] for r in events], ["timeout"])
+        self.assertGreaterEqual(events[0]["wait_ms"], 1000)
+        self.assertEqual(self.request("third", "claim", "promote:b").returncode, 0)
+
+    def test_scoped_run_releases_only_its_keys_and_records_time(self):
+        self.request("one", "claim", "task:a")
+        self.request("one", "mark", "qa:a")
+        result = self.request("one", "run", "dev:a", "--", sys.executable, "-c", "print(42)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "42")
+        self.assertEqual(self.owners(), {"task:a": "one"})
+        events = json.loads(self.request("one", "timeline").stdout)
+        self.assertEqual([r["action"] for r in events], ["claim", "mark", "run", "release"])
+        self.assertGreaterEqual(events[2]["wait_ms"], 0)
+        self.assertEqual(self.request("one", "run", "task:a", "--", "true").returncode, 3)
+        self.assertEqual(self.owners(), {"task:a": "one"})
+
+    def test_uncertain_failure_never_unlocks_an_unverified_operation(self):
+        result = self.request("one", "run", "dev:a", "--", sys.executable, "-c", "exit(7)")
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(self.owners(), {"dev:a": "one"})
+        self.assertEqual(self.request("two", "claim", "dev:a").returncode, 3)
+
+    def test_dead_waiter_loses_place_but_legacy_claim_never_expires(self):
+        self.registry.parent.mkdir()
+        with sqlite3.connect(self.registry) as db:
+            db.execute("CREATE TABLE claims (key TEXT PRIMARY KEY, owner TEXT NOT NULL, since INTEGER NOT NULL)")
+            db.execute("INSERT INTO claims VALUES ('dev:a', 'old', 1)")
+        self.assertEqual(self.owners(), {"dev:a": "old"})
+        waiting = self.waiter("cancelled", "dev:a", "dev:b")
+        waiting.kill()
+        waiting.wait(timeout=5)
+        with sqlite3.connect(self.registry) as db:
+            db.execute("UPDATE waiters SET heartbeat=1")
+        self.assertEqual(self.request("new", "claim", "dev:b").returncode, 0)
+        self.assertEqual(self.owners(), {"dev:a": "old", "dev:b": "new"})
+
+    def test_scoped_run_never_executes_on_conflict_or_leaks_on_missing_command(self):
+        self.request("one", "claim", "dev:a")
+        marker = self.registry.parent / "marker"
+        self.assertEqual(self.request("two", "run", "dev:a", "dev:b", "--", "touch", marker).returncode, 3)
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.request("two", "run", "dev:b", "--", marker).returncode, 1)
+        self.assertEqual(self.owners(), {"dev:a": "one"})
+
+    def test_queue_does_not_wait_with_a_partial_claim(self):
+        self.request("one", "claim", "dev:a")
+        self.request("two", "claim", "dev:b")
+        result = self.request("one", "claim", "--wait", "60", "dev:a", "dev:b")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(self.owners(), {"dev:a": "one", "dev:b": "two"})

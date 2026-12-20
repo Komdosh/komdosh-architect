@@ -29,15 +29,39 @@ Use separate test ports, databases, fixtures, output directories and device slot
 
 ## Coordinate delivery
 
-When delivery is authorized, identify what the next action can mutate and acquire the applicable resource keys **in one claim call**. Use the identities published by the workspace. A shared package channel, branch or runtime may each need a key. Every operation mutating a given resource must use the same key. Preserve existing registry paths and key names across upgrades and worktrees. For a shared resource conflict, keep the task claim, continue independent work and retry when the holder releases. Never hold a subset while waiting for the rest. Finish or release earlier short-lived resource claims before acquiring a wider set, then revalidate the state. Acquire resources after human approval where possible.
+Each root owns its tickets and claims. Use the same installed helper and registry. Older clients that ignore the queue can still race for released keys. Do not write SQLite directly. Keep each action scoped to the next ready change.
 
-Under the claim, refresh the target state and reconcile any previous submission, publication or deployment using the owning project’s tools. If another task landed first, integrate its changes under the repository's merge policy and repeat affected QA and required CI on the integrated candidate. Bind the action to the verified revision or artifact digest where supported and verify the delivered result. Keep shared environment claims through the dependent live checks. If another actor changes the target, reconcile before trusting or retrying any action. Follow repository-native locks and protected-branch controls throughout.
+1. Prepare in independent worktrees, including for the same service. Run isolated checks and authorized feature submission, CI and review without target or environment claims when these actions cannot change them. Obtain required decisions first. Respect the project's check order.
+2. Queue only the resources the next action can mutate. Pass all keys for an inseparable operation together. If merging triggers an automatic rollout, include the environment at merge. If publication and rollout are independent, acquire each separately at its mutation. Preserve canonical names, native locks and protected branch controls.
+3. Run one bounded wait in the background and continue independent work. The queue is FIFO for overlapping sets. Disjoint requests can pass. Never wait while holding part of a required set. A root must not start concurrent operations on the same key. No chat messages, user coordination or ownership transfers are needed for ordinary contention.
+4. After admission, refresh the target and reconcile earlier external actions. If the base moved, release resources before lengthy integration, repeat affected QA and required review and CI, then queue again. Bind the operation to the verified SHA or digest. Confirm the branch update and release its key immediately. Keep an affected environment only until its dependent live checks finish. Recheck the version before and after the probe. If it changed, reconcile and repeat affected checks. Release completed resources even if another repository, report or final task verdict is pending.
 
-Release resource keys once their operations and checks finish. Release the task at completion or explicit abandonment; when paused or interrupted retain the task claim and record the next step. A release only affects keys still owned by that session.
+Use `run` for one synchronous operation including its preflight and required verification. It runs the supplied argv once, forwards output and releases its keys on success. A command that merely starts a remote job cannot cover the job's live checks. Use `claim` and explicit releases when the checks span several commands or branch and environment lifetimes differ.
 
 ```sh
-python3 "$helper" --registry "$registry" release "$resource_key"
+python3 "$helper" --registry "$registry" run --wait 1800 "$resource_key" -- ./verify-and-publish "$sha"
+```
+
+For a merge with automatic deployment, the following commands show separate checkpoints. Run each release only after verifying its corresponding effect.
+
+```sh
+python3 "$helper" --registry "$registry" claim --wait 1800 "$branch_key" "$dev_key"
+# Refresh, verify the approved candidate, merge and confirm the resulting target.
+python3 "$helper" --registry "$registry" release "$branch_key"
+# Verify the exact deployed artifact, health and required live behavior.
+python3 "$helper" --registry "$registry" release "$dev_key"
+```
+
+`status [KEY...]` shows current ownership. `queue [KEY...]` shows active tickets. Wait only for delivery resources. Without `--wait`, claim conflicts return immediately. Exit 3 on acquisition means no new grant. A child of `run` can also return 3, so inspect status after errors. Timeout cancels the ticket. Check the owner and live progress before requeueing. Stop obsolete waiting processes and confirm the resulting state. Abandoned waiting tickets expire after 30 seconds without refresh. Granted claims survive process exit and never expire by age.
+
+## Measure and resume
+
+Record each deliverable's stage changes with `mark implementation:ITEM`, `mark qa:ITEM`, `mark review:ITEM`, `mark ci:ITEM`, `mark rollout:ITEM` and `mark done:ITEM` as applicable. Use separate item IDs for overlapping work. `timeline` returns the root's timestamped marks, acquisitions with wait milliseconds, timeouts, observed cancellations, transfers in and releases. Keep secrets and personal data out of keys. Compute elapsed time per item, accounting for overlap. A held key does not imply another session was idle.
+
+On failure, interruption, resume, pause or close, inspect owned keys and queued processes. A failed operation may have started external work. Reconcile workers, branch, CI, rollout and verification before any retry. Finish or safely stop outstanding operations. Release every settled resource promptly, including after a failed command. Retain only genuinely unfinished operations, record their next checks and flag uncertain external state. Keep task and checkout claims while paused. At completion or explicit abandonment release the task and its write scope.
+
+```sh
 python3 "$helper" --registry "$registry" release "task:$issue" --checkout "$checkout"
 ```
 
-Claims survive process exits. Time alone cannot establish that the owner stopped. Resume the original chat when available. For an explicit handoff, first confirm the old root and any outstanding workers or delivery jobs have stopped or handed over. Inspect their worktrees and external state. In the new root, run `transfer --from-owner OLD_ID KEY...` against the same registry for the relevant keys. Transfer checks the previous owner atomically. Keep local claims off network filesystems; coordination across machines requires a shared tracker or forge-side coordinator and target-side controls.
+For recovery of the same task prefer the original root. Only after confirming the prior root and all writers and jobs stopped or handed over, inspect its worktrees and external state and use `transfer --from-owner OLD_ID KEY...` for that task. The previous owner is checked atomically. Do not use transfer to skip other tasks in the queue. Keep the registry on local disk. Cross-machine coordination requires shared target-side controls.
