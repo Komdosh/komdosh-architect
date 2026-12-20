@@ -20,7 +20,7 @@ class MarketplaceTests(unittest.TestCase):
             shutil.copytree(ROOT / directory, self.root / directory)
         for file in ("README.md", "LICENSE"):
             shutil.copy(ROOT / file, self.root)
-        self.plugin = self.root / "plugins/komdosh-architect"
+        self.plugin = self.root / "plugins/komdosh-orchestrate"
         self.design = self.plugin / "skills/komdosh-design"
 
     def validate(self, expected_error=None):
@@ -34,7 +34,7 @@ class MarketplaceTests(unittest.TestCase):
     def test_standalone_architecture_can_be_discovered_separately(self):
         manifest = json.loads((self.root / ".agents/plugins/marketplace.json").read_text())
         entries = {entry["name"]: entry for entry in manifest["plugins"]}
-        self.assertEqual(entries["komdosh-architect"]["policy"]["installation"],
+        self.assertEqual(entries["komdosh-orchestrate"]["policy"]["installation"],
                          "INSTALLED_BY_DEFAULT")
         architecture = entries["komdosh-architecture"]
         self.assertEqual(architecture["policy"]["installation"], "AVAILABLE")
@@ -75,9 +75,9 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_readme_has_plugin_directory_link(self):
         path = self.root / "README.md"
-        path.write_text(path.read_text().replace("(plugins/komdosh-architect)",
-                                                "(plugins/komdosh-architect/README.md)"))
-        self.validate("does not link to plugins/komdosh-architect")
+        path.write_text(path.read_text().replace("(plugins/komdosh-orchestrate)",
+                                                "(plugins/komdosh-orchestrate/README.md)"))
+        self.validate("does not link to plugins/komdosh-orchestrate")
 
     def test_skill_reference_must_ship_inside_plugin(self):
         with (self.design / "SKILL.md").open("a") as out:

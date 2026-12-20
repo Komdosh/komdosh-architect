@@ -9,7 +9,7 @@ import tomllib
 import unittest
 
 
-PLUGIN = Path(__file__).resolve().parents[1] / "plugins/komdosh-architect"
+PLUGIN = Path(__file__).resolve().parents[1] / "plugins/komdosh-orchestrate"
 SKILL = Path("skills/komdosh-orchestrate")
 ROLE = "komdosh-planner.toml"
 
@@ -19,7 +19,7 @@ class InstallerTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
-        self.plugin = root / "installed/komdosh-architect"
+        self.plugin = root / "installed/komdosh-orchestrate"
         shutil.copytree(PLUGIN, self.plugin)
         self.script = self.plugin / SKILL / "scripts/install_roles.py"
         self.sources = self.plugin / SKILL / "roles"
@@ -112,8 +112,34 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(custom.read_bytes().endswith(b"# my changes\n"))
         self.assertEqual(first.read_bytes(), before)
 
-    def test_separate_checkout_link(self):
+    def test_package_rename_migrates_only_unmodified_roles(self):
+        self.targets.mkdir(parents=True)
+        target = self.targets / ROLE
+        body = (self.sources / ROLE).read_bytes()
+        old = (b"# Managed by komdosh-architect. Original body sha256: " +
+               hashlib.sha256(body).hexdigest().encode() + b"\n" + body)
+        target.write_bytes(old + b"# local edit\n")
+        self.run_installer(succeeds=False)
+        self.assertEqual(target.read_bytes(), old + b"# local edit\n")
+        target.write_bytes(old)
+        self.run_installer("--check", succeeds=False)
+        self.run_installer()
+        self.assertEqual(target.read_bytes(), old.replace(b"komdosh-architect", b"komdosh-orchestrate", 1))
+        self.run_installer("--check")
+
+    def test_source_link_after_package_move(self):
         checkout = self.root.parent / "checkout/plugins/komdosh-architect"
+        shutil.copytree(self.plugin, checkout)
+        self.targets.mkdir(parents=True)
+        target = self.targets / ROLE
+        target.symlink_to(checkout / SKILL / "roles" / ROLE)
+        checkout.rename(checkout.with_name("komdosh-orchestrate"))
+        self.run_installer()
+        self.assertFalse(target.is_symlink())
+        self.run_installer("--check")
+
+    def test_separate_checkout_link(self):
+        checkout = self.root.parent / "checkout/plugins/komdosh-orchestrate"
         shutil.copytree(self.plugin, checkout)
         self.targets.mkdir(parents=True)
         target = self.targets / ROLE
@@ -124,7 +150,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(target.read_bytes().split(b"\n", 1)[1], source.read_bytes())
 
     def test_existing_source_alias_survives_rename_and_custom_alias_is_preserved(self):
-        checkout = self.root.parent / "checkout/plugins/komdosh-architect"
+        checkout = self.root.parent / "checkout/plugins/komdosh-orchestrate"
         shutil.copytree(self.plugin, checkout)
         self.targets.mkdir(parents=True)
         alias = self.targets / "komdosh-qa.toml"

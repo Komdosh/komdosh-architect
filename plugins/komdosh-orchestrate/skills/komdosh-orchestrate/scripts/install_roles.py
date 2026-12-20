@@ -17,7 +17,8 @@ except ImportError:  # Python 3.9–3.10 with the TOML backport
 
 
 ROLES = Path(__file__).resolve().parents[1] / "roles"
-MARKER = b"# Managed by komdosh-architect. Original body sha256: "
+MARKER = b"# Managed by komdosh-orchestrate. Original body sha256: "
+OLD_MARKER = b"# Managed by komdosh-architect. Original body sha256: "
 PREVIOUS_NAMES = {"komdosh-tester": "komdosh-qa", "komdosh-deployer": "komdosh-delivery"}
 
 # 2.0 linked these files directly. The checkout behind a link could later
@@ -38,8 +39,8 @@ LEGACY_HASHES = {
 }
 
 
-def marked(body: bytes) -> bytes:
-    return MARKER + hashlib.sha256(body).hexdigest().encode() + b"\n" + body
+def marked(body: bytes, marker: bytes = MARKER) -> bytes:
+    return marker + hashlib.sha256(body).hexdigest().encode() + b"\n" + body
 
 
 def packaged_roles():
@@ -53,8 +54,14 @@ def packaged_roles():
 
 def matches_packaged_link(target: Path, source: Path, body: bytes) -> bool:
     linked = target.resolve()
-    layout = Path("plugins/komdosh-architect/skills/komdosh-orchestrate/roles") / target.name
-    if linked != source and linked.parts[-len(layout.parts):] != layout.parts:
+    role_path = Path("skills/komdosh-orchestrate/roles") / target.name
+    old_layout = Path("plugins/komdosh-architect") / role_path
+    layout = Path("plugins/komdosh-orchestrate") / role_path
+    if linked.match(str(old_layout)):
+        # A source checkout may already have moved the package while the workspace still links to 2.x.
+        if not linked.exists():
+            linked = linked.parents[len(old_layout.parts) - 1] / layout
+    elif linked != source and not linked.match(str(layout)):
         return False
     if not linked.is_file():
         # A 2.0 source link can dangle after the source checkout adopts the new name.
@@ -126,7 +133,7 @@ def install(workspace: Path, check: bool = False) -> None:
             if existing == desired:
                 continue
             _, _, original_body = existing.partition(b"\n")
-            if existing != marked(original_body):
+            if existing not in (marked(original_body), marked(original_body, OLD_MARKER)):
                 if target.name != source.name:
                     print(f"Preserved local role override {target}")
                     continue

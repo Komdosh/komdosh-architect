@@ -1,6 +1,6 @@
 {
-  "name": "komdosh-architect",
-  "version": "2.7.1",
+  "name": "komdosh-orchestrate",
+  "version": "3.0.0",
   "description": "Coordinate agents through planning, parallel implementation, independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"
@@ -28,8 +28,8 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "Use $komdosh-architect:komdosh-orchestrate to fully autonomously implement the following task.",
-      "Use $komdosh-architect:komdosh-design to review service boundaries and identify affected consumers."
+      "Use $komdosh-orchestrate:komdosh-orchestrate to fully autonomously implement the following task.",
+      "Use $komdosh-orchestrate:komdosh-design to review service boundaries and identify affected consumers."
     ],
     "brandColor": "#059669"
   }

@@ -29,10 +29,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "komdosh-architect",
+      "name": "komdosh-orchestrate",
       "source": {
         "source": "local",
-        "path": "./plugins/komdosh-architect"
+        "path": "./plugins/komdosh-orchestrate"
       },
       "policy": {
         "installation": "INSTALLED_BY_DEFAULT",
