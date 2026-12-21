@@ -15,6 +15,8 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 - The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 
+For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. The helper checks dependencies and completion when invoked. It cannot intercept edits or force a chat to load the skill.
+
 ## Example plan and update
 
 Suppose the CSV contract is settled and two of three sample orders match the filter.

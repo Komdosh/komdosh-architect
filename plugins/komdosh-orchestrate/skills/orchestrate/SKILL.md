@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Delegate implementation with independent acceptance and authorized delivery. Use for explicit orchestration or direct “fully autonomously implement …” requests. Skip quoted triggers, setup, design and review-only work.
+description: Delegate implementation with independent acceptance and authorized delivery. Use for explicit orchestration, “fully autonomously implement …” or multi-stage implementation, including a shift from diagnosis to a fix with rollout or load verification. Skip quoted triggers, setup, design and review-only work.
 ---
 
 # Autonomous implementation
@@ -13,15 +13,16 @@ Before planning, [claim the task and isolate writes](references/parallel-session
 
 State the observable outcome, constraints and next check. Ask only for consequential decisions or missing authority. Continue independent work. For a known change the root plans directly. For a trivial edit the root may implement and delegate only acceptance unless separate implementation is required.
 
-Use available Codex subagents. Give each a bounded assignment, relevant paths, base, write scope, criteria, evidence, constraints and expected result. Workers own only their assignment, preserve others’ edits and return concise observations to the root without redelegating. Prefer a fresh context when this handoff suffices. Inherit permitted settings unless a supported override is needed.
+Before the first implementation edit or implementation assignment, complete the TODO steps below. Use available Codex subagents. Give each the assigned TODO IDs, a bounded assignment, relevant paths, base, write scope, criteria, evidence, constraints and expected result. Workers own only their assignment, preserve others’ edits and return concise observations to the root without redelegating. Prefer a fresh context when this handoff suffices. Inherit permitted settings unless a supported override is needed.
 
 Use current native roles or explicit project overrides. If freshness is uncertain run [install_roles.py](scripts/install_roles.py) with `--check WORKSPACE` once. For missing, stale or unloadable roles, including roles refreshed since this chat started, pass the linked TOML’s developer_instructions to a built-in agent. Honor mandatory native types. Report any unmet requirement. If delegation is unavailable, continue permitted local checks and leave independent acceptance pending.
 
 ## Keep one TODO list
 
-Show the user a concise TODO list before implementation. One line suffices for a small task. Map every requested outcome to a check, including independent acceptance and any required delivery or live verification. Use the same list for assignments, updates and resume.
+The root creates the plan without prompting. For multi-stage work, use [todo.py](scripts/todo.py) following the [command guide](references/todo.md). Before implementation, create or reconcile the persistent Markdown checklist, run `show` and post a compact checklist with IDs, observable checks, progress and a link. A prior handoff, status paragraph or count alone is insufficient. For a single small task one inline checklist item suffices. Map every requested outcome to a check, including independent acceptance and any required delivery or live verification. Use the same list for assignments, updates and resume.
 
 - Give each item a stable ID, linked criterion, achievable result and check with an expected observation or threshold. Check feasibility against the baseline, access and constraints. For an unclear or infeasible target, plan a bounded measurement or surface the decision needed. Never invent or silently lower a target.
+- Run `start` with the owner before dispatch. Require workers to return IDs, evidence and newly discovered work. Record changes before the next dependent action or progress message.
 - Track status (ready, waiting, active, blocked, verified or retired), priority, prerequisites, owner and evidence separately. Start independent ready items together within capacity. As each finishes, unlock its dependents without waiting for unrelated work.
 - Replan when evidence, priorities or requirements change. Reorder, reassign and add items within scope. Keep issued IDs, criteria, results and checks immutable. To remove or replace an item, retire it with a reason and link any successors. Preserve its history, redirect dependencies and confirm every remaining requirement is covered. Only an authorized scope change can drop a requirement.
 - Mark verified only with matching evidence, reusing current results. Reopen affected items and dependents when evidence goes stale. A blocked item stays outstanding. Retiring an item earns no credit.
@@ -30,7 +31,7 @@ Show the user a concise TODO list before implementation. One line suffices for a
 
 Give brief user updates at milestones, on material replans or blockers, and about once a minute during sustained work unless the user or host specifies another cadence. Combine nearby updates. Refresh evidence on request. During an unchanged wait, name the pending check and next useful update, then report changes.
 
-Show a rounded percentage estimate, verified items / total non-retired items, what changed, what's running or blocked and the next check. For comparable items use the verified fraction. Otherwise estimate the share verified by relative effort and briefly explain the weighting. Include remaining acceptance and delivery work. Explain changes to scope or estimates, including decreases. If scope is still unknown, give counts and the measurement needed for an estimate. Reserve 100% for verified completion of the full request, even when rounding.
+Start every substantive update with the current helper percentage and verified count for multi-stage work. Report a rounded percentage estimate, verified items / total non-retired items, what changed, what's running or blocked and the next check. For comparable items use the verified fraction. Otherwise estimate the share verified by relative effort and briefly explain the weighting. Include remaining acceptance and delivery work. Explain changes to scope or estimates, including decreases. If scope is still unknown, give counts and the measurement needed for an estimate. Reserve 100% for verified completion of the full request, even when rounding.
 
 ## Advance each deliverable
 
@@ -42,8 +43,8 @@ Show a rounded percentage estimate, verified items / total non-retired items, wh
 
 ## Resume and close
 
-For long or interrupted work keep one short private checkpoint in an approved location. Record the TODO list including retirements, scope and restrictions, criteria, registry and claims, worktrees, bases, revisions and dirty inputs, verdicts, evidence paths, outstanding jobs, external actions and next checks. Omit secrets. After compaction or interruption [reconcile](references/parallel-sessions.md#measure-and-resume) actual state before resuming. Read back uncertain effects before any retry.
+After compaction or interruption run `show`, reconcile each active assignment and stale check, then show the refreshed checklist before resuming execution. For long or interrupted work keep one short private checkpoint in an approved location. Link the TODO if stored separately. Record scope and restrictions, criteria, registry and claims, worktrees, bases, revisions and dirty inputs, verdicts, evidence paths, outstanding jobs, external actions and next checks. Omit secrets. After compaction or interruption [reconcile](references/parallel-sessions.md#measure-and-resume) actual state before resuming. Read back uncertain effects before any retry.
 
 Require an independent verdict on the exact final commit per repo or complete uncommitted inputs, including new files. Reuse a matching verdict only while inputs and due results still match. Send deltas and outstanding evidence back to the tester. Distinguish implemented, compiled, tested, integrated, CI, merged, deployed and live-verified where applicable. Report pass, fail, pending or blocked per criterion with evidence.
 
-Compare the final evidence with the original request and approved changes. Add missing work and continue until every non-retired item, required check and authorized outcome is verified. If nothing can advance, report incomplete with the exact blocker and what would unblock it. Reconcile and release settled claims.
+Compare the final evidence with the original request and approved changes. Add missing work and continue until every non-retired item, required check and authorized outcome is verified. For multi-stage work record `finish` with the final verdict and require a passing `check` before declaring success. If nothing can advance, report incomplete with the exact blocker and what would unblock it. Reconcile and release settled claims.
