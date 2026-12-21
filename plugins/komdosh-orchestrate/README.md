@@ -13,6 +13,7 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 
 - The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
 - The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
+- New assignments usually start with a short brief and links to the original evidence. Repairs go back to the same specialist when available. One agent follows each CI run and shares changes. A changed input reopens affected checks and their dependents.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 
 For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. The helper checks dependencies and completion when invoked. It cannot intercept edits or force a chat to load the skill.
