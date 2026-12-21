@@ -12,7 +12,23 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 ## What happens during a run
 
 - The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
-- Independent tasks can proceed in parallel. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
+- The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
+
+## Example plan and update
+
+Suppose the CSV contract is settled and two of three sample orders match the filter.
+
+| TODO | Result and check | Depends on |
+| --- | --- | --- |
+| T1 | The API exports exactly the two matching order IDs in the fixture. | Ready |
+| T2 | Clicking Export sends the selected filter in the UI request test. | Ready |
+| T3 | An independent tester downloads the CSV through the UI and parses two matching rows with Unicode and embedded quotes intact. | T1, T2 |
+
+If the tester finds that the browser saves a damaged file, the plan can change.
+
+> About 50% complete, 2 of 4 items verified. T1 and T2 passed. The download lost an embedded quote, so I added T4 to fix the round trip. T3 now waits for T4. I'll repeat the download on the repaired version.
+
+Updates show the verified count alongside an estimate that accounts for larger items. The estimate can fall when work grows or a check becomes stale. Priorities can change. If an approach is abandoned, its item stays in the history with a reason and links to any replacements. The main chat checks the full request before reporting 100%.
 
 Install with `codex plugin add komdosh-orchestrate@komdosh-architect` after adding the `komdosh-architect` marketplace.
