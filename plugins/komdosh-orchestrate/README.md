@@ -28,6 +28,8 @@ Suppose the CSV contract is settled and two of three sample orders match the fil
 | T2 | Clicking Export sends the selected filter in the UI request test. | Ready |
 | T3 | An independent tester downloads the CSV through the UI and parses two matching rows with Unicode and embedded quotes intact. | T1, T2 |
 
+T1 and T2 each verify only their own result. Run the download once both are ready. Other scenarios can proceed independently. At final acceptance, check coverage against the full request and reuse results that still match.
+
 If the tester finds that the browser saves a damaged file, the plan can change.
 
 > About 50% complete, 2 of 4 items verified. T1 and T2 passed. The download lost an embedded quote, so I added T4 to fix the round trip. T3 now waits for T4. I'll repeat the download on the repaired version.
