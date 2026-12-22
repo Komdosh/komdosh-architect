@@ -16,7 +16,7 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 - New assignments usually start with a short brief and links to the original evidence. Repairs go back to the same specialist when available. One agent follows each CI run and shares changes. A changed input reopens affected checks and their dependents.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 
-For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. The helper checks dependencies and completion when invoked. It cannot intercept edits or force a chat to load the skill.
+For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. The first write with 5.5 removes legacy command history from the managed section. Switch all writers to 5.5 before updating an existing plan. The helper checks dependencies and completion when invoked. It cannot intercept edits or force a chat to load the skill.
 
 ## Example plan and update
 
@@ -32,6 +32,6 @@ If the tester finds that the browser saves a damaged file, the plan can change.
 
 > About 50% complete, 2 of 4 items verified. T1 and T2 passed. The download lost an embedded quote, so I added T4 to fix the round trip. T3 now waits for T4. I'll repeat the download on the repaired version.
 
-Updates show the verified count alongside an estimate that accounts for larger items. The estimate can fall when work grows or a check becomes stale. Priorities can change. If an approach is abandoned, its item stays in the history with a reason and links to any replacements. The main chat checks the full request before reporting 100%.
+Updates show the verified count alongside an estimate that accounts for larger items. The estimate can fall when work grows or a check becomes stale. Priorities can change. The Markdown table stores only current item states. A retired item stays in the plan with a reason and links to any replacements. The main chat checks the full request before reporting 100%.
 
 Install with `codex plugin add komdosh-orchestrate@komdosh-architect` after adding the `komdosh-architect` marketplace.

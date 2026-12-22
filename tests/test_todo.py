@@ -73,3 +73,47 @@ verify C three"""))
         self.call("finish", "premature", ok=False)
         self.file.write_text(self.file.read_text().replace("one", "changed", 1))
         self.call("start", "D", "user", ok=False)
+
+    def test_only_current_state_survives(self):
+        self.call("add", "-", "A | B & &#124;", "fixture", "1")
+        self.call("add", "B", "consumer", "test", "1", "-")
+        self.call("start", "-", "former")
+        self.call("start", "-", "current")
+        self.assertIn("waiting", self.call("show"))
+        self.call(batch="verify - pass\nverify B pass\nfinish 'QA accepted'")
+        self.call("check")
+        self.assertIn("QA accepted", self.file.read_text())
+        self.call("reopen", "-", "changed")
+        view = self.call("show")
+        self.assertIn("waiting", view)
+        self.assertIn("current", view)
+        for stale in ("former", "TODO history", "QA accepted", "verify B", "start -"):
+            self.assertNotIn(stale, self.file.read_text())
+
+    def test_upgrade_legacy_on_write(self):
+        self.file.write_text("""Intro
+<!-- komdosh-todo -->
+## TODO
+
+**100% · 1/1 verified**
+
+| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |
+|---|---|---|---|---|---|---|---|---|
+| A | P1 | verified | API | fixture | 1 | - | - | ok |
+
+### TODO history
+
+    add A API fixture 1
+    verify A ok
+    finish passed
+<!-- /komdosh-todo -->
+Tail""")
+        self.call("check")
+        self.assertIn("TODO history", self.file.read_text())
+        self.call("compact")
+        self.call("check")
+        self.assertNotIn("TODO history", self.file.read_text())
+        self.assertTrue(self.file.read_text().startswith("Intro\n"))
+        self.assertTrue(self.file.read_text().endswith("\nTail"))
+        self.call("reopen", "A", "changed")
+        self.call("check", ok=False)

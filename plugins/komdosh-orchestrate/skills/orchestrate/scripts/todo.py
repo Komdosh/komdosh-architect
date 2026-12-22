@@ -1,6 +1,7 @@
 """Maintain one root-owned Markdown checklist. See references/todo.md."""
 import argparse
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -96,12 +97,16 @@ def all_done(items):
     return states == {"verified"}
 
 
-def render(items, history):
+def escape(value):
+    return value.replace("&", "&amp;").replace("|", "&#124;")
+
+
+def render(items, verdict, legacy=False):
     live = [i for i in items.values() if i.state != "retired"]
     done = [i for i in live if i.state == "verified"]
     total = sum(i.weight for i in live)
     percent = round(100 * sum(i.weight for i in done) / total) if total else 0
-    complete = all_done(items) and history.splitlines()[-1].startswith("    finish ")
+    complete = all_done(items) and bool(verdict)
     if not complete:
         percent = min(percent, 99)
     rows = [START, "## TODO", "", f"**{percent}% · {len(done)}/{len(live)} verified**", "",
@@ -113,34 +118,74 @@ def render(items, history):
             status = "waiting"
         fields = [key, i.priority, status, i.result, i.check, str(i.weight),
                   ", ".join(i.after) or "-", i.owner, i.note]
-        rows.append("| " + " | ".join(x.replace("|", "&#124;") for x in fields) + " |")
-    table = "\n".join(rows)
-    return table + "\n" + HISTORY + history + END, table, complete
+        if legacy:
+            cells = [x.replace("|", "&#124;") for x in fields]
+        else:
+            cells = [escape(x) for x in fields]
+            if i.after == ("-",):
+                cells[6] = "&#45;"
+        rows.append("| " + " | ".join(cells) + " |")
+    if complete and not legacy:
+        rows.extend(["", "Verdict: " + verdict])
+    return "\n".join(rows), complete
+
+
+def snapshot(table):
+    digest = hashlib.sha256(table.encode()).hexdigest()
+    return f"{table}\n<!-- sha256 {digest} -->\n{END}"
+
+
+def load(section):
+    items = {}
+    verdict = ""
+    if HISTORY in section:
+        table, history = section.split(HISTORY, 1)
+        for line in history.splitlines():
+            entry = shlex.split(line)
+            apply(items, entry)
+            verdict = entry[1] if entry[0] == "finish" else ""
+        expected = render(items, verdict, legacy=True)[0] + "\n"
+    else:
+        table = section.rsplit("\n<!-- sha256 ", 1)[0]
+        require(snapshot(table) == section + END, "Edited TODO. Reconcile manually")
+        body, _, verdict = table.partition("\n\nVerdict: ")
+        for row in body.split("\n"):
+            if not row.startswith("| ") or row.startswith("| ID | Priority |"):
+                continue
+            fields = [x.replace("&#124;", "|").replace("&amp;", "&")
+                      for x in row[2:-2].split(" | ")]
+            key, priority, state, result, check, weight, deps, owner, note = fields
+            after = () if deps == "-" else tuple(deps.replace("&#45;", "-").split(", "))
+            items[key] = Item(result, check, int(weight), after,
+                              "ready" if state == "waiting" else state, owner, note, priority)
+        expected = render(items, verdict)[0]
+    require(items and table == expected, "Edited TODO. Reconcile manually")
+    return items, verdict
 
 
 def run(path, command):
     require(not path.is_symlink() and (not path.exists() or path.is_file()), "Use a regular file")
     original = path.read_bytes().decode() if path.exists() else ""
     items = {}
-    history = ""
+    verdict = ""
     if START in original or END in original:
         require(original.count(START) == original.count(END) == 1, "Invalid TODO markers")
         before, tail = original.split(START)
         block, suffix = tail.split(END)
-        history = block.split(HISTORY, 1)[1] if HISTORY in block else ""
-        for line in history.splitlines():
-            apply(items, shlex.split(line))
-        require(render(items, history)[0] == START + block + END, "Edited TODO. Reconcile manually")
+        items, verdict = load(START + block)
     else:
         before, suffix = original + ("\n\n" if original else ""), "\n"
-    if command not in (["show"], ["check"]):
+    if command not in (["show"], ["check"], ["compact"]):
         commands = [command] if command != ["batch"] else [
             shlex.split(line) for line in sys.stdin if line.strip()]
         require(commands, "Empty batch")
         for entry in commands:
             apply(items, entry)
-            history += "    " + shlex.join(entry) + "\n"
-        updated = before + render(items, history)[0] + suffix
+            verdict = entry[1] if entry[0] == "finish" else ""
+    require(items, "No TODO found")
+    table, complete = render(items, verdict)
+    if command not in (["show"], ["check"]):
+        updated = before + snapshot(table) + suffix
         tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
         try:
             with tmp:
@@ -150,8 +195,6 @@ def run(path, command):
             os.replace(tmp.name, path)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
-    require(items, "No TODO found")
-    _, table, complete = render(items, history)
     print(table)
     if command == ["check"]:
         require(complete, "Incomplete TODO")
