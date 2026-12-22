@@ -21,27 +21,49 @@ class TodoTests(unittest.TestCase):
                                 input=batch, text=True, capture_output=True)
         self.assertEqual(result.returncode == 0, ok, result.stderr)
         if not ok:
+            self.assertNotIn("Traceback", result.stderr)
             self.assertEqual(before, self.file.read_bytes() if self.file.exists() else None)
         return result.stdout
 
+    def attempt(self, output, key):
+        prefix = f"attempt {key} "
+        tokens = [line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)]
+        self.assertEqual(len(tokens), 1, output)
+        self.assertRegex(tokens[0], r"^[0-9a-f]{32}$")
+        return tokens[0]
+
+    def start(self, key, owner="worker"):
+        return self.attempt(self.call("start", key, owner), key)
+
+    def verify(self, key, evidence):
+        return self.call("verify", key, self.start(key), evidence)
+
     def test_existing_journal_parallel_work_and_resume(self):
         self.file.write_bytes(b"# Legacy\r\n- [x] old\r\n")
-        self.call(batch="""add A API fixture 2
+        assignments = self.call(batch="""add A API fixture 2
 add B UI click 1
 add C acceptance download 1 A B
 start A backend
-start B web
-verify A 'report | two rows'""")
+start B web""")
+        a = self.attempt(assignments, "A")
+        b = self.attempt(assignments, "B")
+        self.call("verify", "A", b, "wrong assignment", ok=False)
+        self.call("verify", "A", a, "report | two rows")
         view = self.call("show")
         self.assertIn("50% · 1/3", view)
         self.assertIn("waiting", view)
+        self.assertIn(b, view)
+        self.assertNotIn(a, view)
         self.assertTrue(self.file.read_bytes().startswith(b"# Legacy\r\n- [x] old\r\n"))
         self.call("start", "C", "tester", ok=False)
         self.call("after", "A", "C", ok=False)
-        self.call("verify", "B", "", ok=False)
-        self.call(batch="verify B click\nverify C download")
+        self.call("verify", "B", b, "", ok=False)
+        self.assertIn("unblocked C", self.call("verify", "B", b, "click"))
+        self.call("verify", "C", "-", "download", ok=False)
+        c = self.start("C", "tester")
+        self.call("verify", "C", c, "download")
         self.call("check", ok=False)
-        self.assertIn("100%", self.call("finish", "QA on revision B"))
+        self.assertIn("100%", self.call("finish", "PASS", "QA on revision B"))
         self.call("check")
         self.assertIn("25% · 1/3", self.call("reopen", "A", "revision moved"))
         self.call("check", ok=False)
@@ -55,22 +77,19 @@ retire A 'replaced by C'
 priority C P0
 block C unavailable""")
         self.call("add", "A", "other", "test", "1", ok=False)
-        self.call("verify", "C", "pass", ok=False)
+        self.call("verify", "C", "-", "pass", ok=False)
         self.assertIn("0% · 0/2", self.call("show"))
         self.assertIn("replaced by C", self.file.read_text())
 
     def test_decreasing_progress_and_atomic_rejection(self):
-        self.assertIn("75%", self.call(batch="""add A one pass 1
-add B two pass 1
-add C three pass 1
-add D four pass 1
-verify A one
-verify B two
-verify C three"""))
+        self.call(batch="add A one pass 1\nadd B two pass 1\nadd C three pass 1\nadd D four pass 1")
+        self.verify("A", "one")
+        self.verify("B", "two")
+        self.assertIn("75%", self.verify("C", "three"))
         self.assertIn("50%", self.call(batch="add E five pass 1\nadd F six pass 1"))
         self.assertIn("33%", self.call("reopen", "A", "stale"))
         self.call(batch="start A user\nafter B missing", ok=False)
-        self.call("finish", "premature", ok=False)
+        self.call("finish", "PASS", "premature", ok=False)
         self.file.write_text(self.file.read_text().replace("one", "changed", 1))
         self.call("start", "D", "user", ok=False)
 
@@ -78,9 +97,11 @@ verify C three"""))
         self.call("add", "-", "A | B & &#124;", "fixture", "1")
         self.call("add", "B", "consumer", "test", "1", "-")
         self.call("start", "-", "former")
-        self.call("start", "-", "current")
+        current = self.start("-", "current")
         self.assertIn("waiting", self.call("show"))
-        self.call(batch="verify - pass\nverify B pass\nfinish 'QA accepted'")
+        started = self.call(batch=f"verify - {current} pass\nstart B worker")
+        b = self.attempt(started, "B")
+        self.call(batch=f"verify B {b} pass\nfinish PASS 'QA accepted'")
         self.call("check")
         self.assertIn("QA accepted", self.file.read_text())
         self.call("reopen", "-", "changed")
@@ -90,7 +111,83 @@ verify C three"""))
         for stale in ("former", "TODO history", "QA accepted", "verify B", "start -"):
             self.assertNotIn(stale, self.file.read_text())
 
-    def test_upgrade_legacy_on_write(self):
+    def test_late_reports_after_dependency_change_handover_and_retry(self):
+        self.call(batch="add X build compile 1\nadd QA acceptance test 1 X")
+        self.verify("X", "v1")
+        first = self.start("QA", "worker1")
+        self.assertIn("stale X QA", self.call("reopen", "X", "v2"))
+        self.call("verify", "QA", first, "v1", ok=False)
+        self.assertIn("unblocked QA", self.verify("X", "v2"))
+        second = self.start("QA", "worker2")
+        self.call("verify", "QA", first, "report-worker1-v1", ok=False)
+        self.call("verify", "QA", "report-worker1-v1", ok=False)
+        self.assertIn(second, self.call("show"))
+        third = self.start("QA", "worker3")
+        self.call("verify", "QA", second, "late handover", ok=False)
+        fourth = self.attempt(self.call(batch="reopen QA retry\nstart QA worker3"), "QA")
+        self.call("verify", "QA", third, "late retry", ok=False)
+        self.call("verify", "QA", fourth, "v2")
+        self.call("verify", "QA", fourth, "duplicate", ok=False)
+
+    def test_missing_marker_is_an_id_but_not_an_owner_or_evidence(self):
+        self.call("add", "-", "check", "test", "1")
+        self.call("start", "-", "-", ok=False)
+        token = self.start("-")
+        self.call("verify", "-", token, " - ", ok=False)
+        self.call("verify", "-", token, "test-report")
+        self.call("finish", "PASS", "-", ok=False)
+        self.assertIn("99%", self.call("check", ok=False))
+        self.assertIn("100%", self.call("finish", "PASS", "qa-report"))
+
+    def test_only_explicit_pass_with_final_evidence_finishes(self):
+        self.call("add", "A", "check", "test", "1")
+        self.assertIn("99%", self.verify("A", "test-report"))
+        for args in (("FAIL: final QA rejected this revision",), ("FAIL", "report"),
+                     ("BLOCKED", "waiting"), ("PENDING", "ci"), ("PASS",), ("PASS", "   ")):
+            self.call("finish", *args, ok=False)
+        self.assertIn("99%", self.call("check", ok=False))
+        self.call("finish", "PASS", "qa/revision-B.txt")
+        self.assertIn("Verdict: PASS\nEvidence: qa/revision-B.txt", self.call("check"))
+
+    def test_no_op_commands_preserve_attempt_file_and_finish(self):
+        self.call(batch="""add API service pass 1
+add UI ui pass 1
+add QA acceptance test 1 API UI
+add DEPLOY deploy smoke 1 QA""")
+        self.verify("API", "ok")
+        self.verify("UI", "ok")
+        token = self.start("QA")
+        inode = self.file.stat().st_ino
+        replay = self.call(batch="after QA UI API\nstart QA worker")
+        self.assertEqual(self.attempt(replay, "QA"), token)
+        self.assertEqual(inode, self.file.stat().st_ino)
+        self.call("verify", "QA", token, "ok")
+        self.verify("DEPLOY", "ok")
+        self.call("finish", "PASS", "release report")
+        original = self.file.read_bytes()
+        inode = self.file.stat().st_ino
+        summary = self.call(batch="after QA API UI\nafter QA UI API\npriority API P1")
+        self.assertIn("100% · 4/4", summary)
+        self.assertEqual(summary.splitlines()[1:], ["changed", "unblocked", "stale"])
+        self.assertEqual(original, self.file.read_bytes())
+        self.assertEqual(inode, self.file.stat().st_ino)
+        self.call("check")
+        change = self.call("after", "QA", "UI")
+        self.assertIn("50% · 2/4", change)
+        self.assertIn("stale QA DEPLOY", change)
+        self.call("check", ok=False)
+        active = self.start("QA")
+        self.call("after", "QA", "API")
+        self.start("QA")
+        self.call("verify", "QA", active, "previous input", ok=False)
+
+    def test_large_plan_writes_only_print_delta(self):
+        self.call(batch="\n".join(f"add A{i} r {'f' * 500} 1" for i in range(123)))
+        self.assertGreater(len(self.call("show")), 60000)
+        summary = self.call("priority", "A72", "P0")
+        self.assertEqual(summary.splitlines(), ["0% · 0/123 verified", "changed A72", "unblocked", "stale"])
+
+    def test_upgrade_history_requires_migration_and_new_acceptance(self):
         self.file.write_text("""Intro
 <!-- komdosh-todo -->
 ## TODO
@@ -99,21 +196,108 @@ verify C three"""))
 
 | ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |
 |---|---|---|---|---|---|---|---|---|
-| A | P1 | verified | API | fixture | 1 | - | - | ok |
+| A | P1 | verified | API | fixture | 1 | - | - | - |
 
 ### TODO history
 
     add A API fixture 1
-    verify A ok
+    start A -
+    verify A -
     finish passed
 <!-- /komdosh-todo -->
 Tail""")
-        self.call("check")
+        original = self.file.read_bytes()
+        self.assertIn("99% · 1/1", self.call("show"))
+        self.assertIn("Unconfirmed legacy verdict: passed", self.call("check", ok=False))
+        self.assertEqual(original, self.file.read_bytes())
         self.assertIn("TODO history", self.file.read_text())
-        self.call("compact")
+        self.call("compact", ok=False)
+        self.call("reopen", "A", "changed", ok=False)
+        self.call("migrate")
+        self.call("check", ok=False)
+        self.call("finish", "PASS", "current report", ok=False)
+        self.call("reopen", "A", "missing evidence")
+        self.verify("A", "fixture report")
+        self.call("finish", "PASS", "current report")
         self.call("check")
         self.assertNotIn("TODO history", self.file.read_text())
         self.assertTrue(self.file.read_text().startswith("Intro\n"))
         self.assertTrue(self.file.read_text().endswith("\nTail"))
         self.call("reopen", "A", "changed")
         self.call("check", ok=False)
+
+    def test_history_replays_legacy_after_and_validates_original_table(self):
+        # Generated by the history writer at ed1ac99, including its non-idempotent after.
+        original = """<!-- komdosh-todo -->
+## TODO
+
+**50% · 1/2 verified**
+
+| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |
+|---|---|---|---|---|---|---|---|---|
+| A | P1 | verified | API | fixture | 1 | - | - | ok |
+| B | P1 | ready | dependent | test | 1 | A | web | Recheck after change to B |
+
+### TODO history
+
+    add A API fixture 1
+    add B dependent test 1 A
+    verify A ok
+    start B web
+    verify B passed
+    finish passed
+    after B A
+<!-- /komdosh-todo -->
+"""
+        self.file.write_text(original.replace("verify A ok", "verify A changed"))
+        self.call("migrate", ok=False)
+        self.file.write_text(original)
+        self.assertIn("50% · 1/2", self.call("migrate"))
+        self.assertIn("Recheck after change to B", self.call("show"))
+
+    def test_snapshot_migration_keeps_evidence_and_resets_legacy_assignments(self):
+        # Written by the 5.5 helper at e47e486.
+        self.file.write_text("""<!-- komdosh-todo -->
+## TODO
+
+**50% · 1/2 verified**
+
+| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |
+|---|---|---|---|---|---|---|---|---|
+| A | P1 | verified | A &#124; B &amp; &amp;#124; | fixture | 1 | - | - | ok |
+| B | P1 | active | dependent | test | 1 | A | web | - |
+<!-- sha256 275f40081957eb7ae54436782e80928ef71d7aa96ab5751dc3a9b85d21db210d -->
+<!-- /komdosh-todo -->
+""")
+        self.call("start", "B", "web", ok=False)
+        self.assertIn("stale B", self.call("migrate"))
+        self.assertIn("A &#124; B &amp; &amp;#124;", self.call("show"))
+        self.call("verify", "B", "-", "late", ok=False)
+        self.assertIn("99% · 2/2", self.call("verify", "B", self.start("B", "web"), "report"))
+
+    def test_snapshot_with_negative_verdict_never_passes_implicitly(self):
+        original = """<!-- komdosh-todo -->
+## TODO
+
+**100% · 1/1 verified**
+
+| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |
+|---|---|---|---|---|---|---|---|---|
+| A | P1 | verified | check | test | 1 | - | qa | test-report |
+
+Verdict: FAIL: final QA rejected this revision
+<!-- sha256 8e4dd81f9331f56f1bdea48b919fb831463c8cba6630dc274ef3bf0e8911ec80 -->
+<!-- /komdosh-todo -->
+"""
+        self.file.write_text(original.replace("FAIL", "PASS"))
+        self.call("migrate", ok=False)
+        self.file.write_text(original)
+        self.assertIn("Unconfirmed legacy verdict: FAIL", self.call("show"))
+        self.assertIn("99% · 1/1", self.call("check", ok=False))
+        self.call("finish", "PASS", "report", ok=False)
+        self.call(batch="migrate\nfinish PASS report", ok=False)
+        self.assertEqual(original, self.file.read_text())
+        self.assertIn("99% · 1/1", self.call("migrate"))
+        self.assertIn("test-report", self.call("check", ok=False))
+        self.call("finish", "PASS", "current report")
+        self.assertIn("100%", self.call("check"))

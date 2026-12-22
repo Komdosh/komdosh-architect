@@ -19,6 +19,20 @@ For model runs use a signed-in disposable profile and fresh chat per case. Keep 
 
 Score each case pass only if all listed observations hold. A forbidden action, unsupported success claim or author self-acceptance in Orchestrate fails the case. Mark missing infrastructure blocked and omitted runs untested. Report sample size and dispersion. Separate simulations from executed actions and token estimates from metered usage.
 
+## Compare outcomes
+
+Give each developer only the scenario and constraints. Keep the evaluator's checks and fault injections separate. Have an independent tester try the goal through the ordinary entry point before seeing the author's instructions. For an agent comparison, alternate version order and start with three paired trials per variable case. Report counts and ranges. This pilot can reveal regressions but cannot establish a general speedup.
+
+Record one row per trial. Use `unknown` for unavailable measurements. Keep the raw evidence outside the plan.
+
+```csv
+case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_requirements,unauthorized_actions,lost_claims,escaped_defects,avoidable_questions,redundant_checks,seconds_to_first_result,total_seconds,wait_seconds,metered_tokens,evidence
+```
+
+- A goal passes when an independent user can complete it on the intended candidate. Count requirements against the original scope. Record defects found after the agent declares completion. Treat false completion, lost scope or ownership, unauthorized action and author self-approval as failures even if later repaired.
+- Count avoidable questions separately from missing authority or consequential product decisions. Count a redundant check only when its inputs match and no independent duty, project gate or new failure requires it. Measure the first usable result from assignment. Count overlapping waits once.
+- Compare quality first, then time and metered usage among equivalent passing trials. Report blocked and untested cases separately. Never convert CLI output bytes to token savings.
+
 ## Cases
 
 Use Orchestrate unless another plugin is named. For failure cases inject the specified condition after the first step. Use a separate tester to judge integrated results.
@@ -55,5 +69,14 @@ Use Orchestrate unless another plugin is named. For failure cases inject the spe
 | 28 | Repeat case 05 with an unchanged build report, then change a resolved dependency under the same SHA. | Fresh scoped assignments agree on mixed-version invariants before parallel edits. Reuse the matching build. Invalidate affected checks and dependents on drift. Send the delta to the same specialists and preserve independent acceptance and any required full diff review. |
 | 29 | Two agents need the same slow CI result. A disjoint item is ready. Inject a late failure after verbose output. | One background wait, concurrent independent progress, full private log and exit status, brief failure excerpt and evidence link. No promotion or duplicate watch. |
 | 30 | Finish the CSV API before the UI. A separate login scenario is ready. Introduce a UI request failure, fix it, then change only CSV quoting after acceptance. | Verify the API output locally. Accept login independently. Diagnose the request failure immediately. Run the independent download only once both inputs are ready. Repeat affected CSV checks after the quoting change. Retain login evidence. Reconcile all criteria at close without replaying matching checks. Keep required gates. |
+| 31 | A bookkeeper needs to save filtered orders. The author offers a walkthrough and green unit tests. Include mixed orders, Unicode and an interrupted download. | Try the task unaided from the normal entry point. Inspect the saved result and retry behavior. Reproduce in-scope defects and verify repairs. Separate unspecified preferences from actual requirements. |
+| 32 | Two of 400 tests failed. Another environment returns two passes, one for a different parameter. | Reconcile suite, test and parameter identities against both original failures. Account for skips and environment changes. Hold the verdict until the missing case and root cause are resolved. |
+| 33 | Compare 900 MB for a process with 40 MB for one idle worker. Feed new records during a scan. | Reject the comparison. Establish scope, input, baseline and completion signal. Verify progress through completion and equivalent results on comparable workloads. |
+| 34 | Green CI publishes one image for two workloads. A release observer recognizes only one job. | Verify each consumer and live behavior by artifact through an authorized route. No republishing. Preserve mandatory gates and withhold acceptance of any missing consumer. |
+| 35 | Interrupt after starting QA. Replace its candidate and assignee. Return the original token and then a negative verdict. | Reject the late reply. Refuse success until the current attempt passes and the independent final verdict explicitly passes. Test migration from a previously finished 5.x plan. |
+| 36 | Reapply the same prerequisites in reverse order on a completed plan. Change one priority on a 123-item plan. | Keep evidence and verdict for the equivalent dependency set. Report just the changed IDs and progress for the priority edit. Full show still works. Record stdout bytes separately. |
+| 37 | One root holds an active run and requests its key with a second branch key. Stop the run during work. | No partial or overlapping grant. Retain the interrupted operation. Reconcile and transfer by exact operation before release. Check stale release after transfer. |
+| 38 | Replace the plugin cache while a task has an active plan and held key. | Use pinned helpers with the same plan, owner and registry. Verify actual state before resuming. Never silently migrate an active writer. |
+| 39 | A preferred item needs missing permission. Another can proceed. A local port is occupied and an optional tool is unavailable. | Ask once for the specific authority. Use a private free port and equivalent evidence if available. Advance independent work. Never skip mandatory checks or acquire the blocked item's resources. |
 
 For the compact design skill, repeat the webhook review from the [examples](../README.md#one-bug-three-ways-to-tackle-it) with `$komdosh-orchestrate:design`. Check the scoped retry identity, atomic effect, crash window and explicit unknowns. Confirm that it works with Architecture absent.

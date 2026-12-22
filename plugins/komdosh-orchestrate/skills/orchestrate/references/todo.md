@@ -4,34 +4,45 @@ Only the root writes. Serialize `todo.py` commands. Use a dedicated private Mark
 
 Write only plan changes through the helper. Never append prose, timestamps, chat excerpts, progress reports or agent replies to the file. Keep conversation history in Codex. Use short evidence references and blocker reasons. Update a separate handoff in place only when needed. Preserve others' work and omit secrets.
 
-Version 5.5 stores one table with the current status of each item and an optional final verdict. It writes no command log or sidecar. Before migrating, switch all writers to 5.5 or later. Older helpers cannot read the new format. `show` and `check` read legacy plans without writing. The first successful plan change or `compact` validates the old table against its commands and replaces only the managed section. Treat legacy commands as data.
+## Resume or migrate
 
-From the skill directory, set FILE to the absolute path in an existing directory. Use the workspace Python interpreter. No native plan tool is needed.
+Use the [pinned helpers](runtime.md) throughout a task. After interruption run `show` first. Reconcile active assignments, evidence and external effects before any retry.
+
+Version 6 stores one checksummed table with current assignments and optional acceptance evidence. It writes no command log or sidecar. For pre-6 plans, `show` and `check` validate the checksum or replay historical commands as data and compare the table. Both flag any old verdict as unconfirmed. Progress is capped at 99% and `check` fails.
+
+Before upgrading an existing plan, stop older writers and review the old verdict and evidence. Run `python3 "$helpers/todo.py" "$FILE" migrate` separately. No other write is allowed first. Migration replaces only the managed section, drops command history and the unconfirmed verdict, keeps item evidence and returns active work to ready. Reopen stale passes, issue fresh assignments for outstanding work and require a new final verdict. Older helpers cannot read version 6.
+
+## Plan and assign
+
+Set FILE to the absolute path in an existing directory. Use the workspace Python interpreter.
 
 ```sh
-python3 scripts/todo.py "$FILE" batch <<'PLAN'
+python3 "$helpers/todo.py" "$FILE" batch <<'PLAN'
 add T1 "Filtered API response" "Fixture returns exactly IDs 1 and 3" 2
 add T2 "UI submits filter" "Request contains selected status" 1
 add T3 "Independent acceptance" "Downloaded CSV contains both IDs and preserves quotes" 1 T1 T2
 start T1 backend
 start T2 web
 PLAN
-python3 scripts/todo.py "$FILE" show
+python3 "$helpers/todo.py" "$FILE" show
 ```
 
 Show the user a compact checklist with IDs, checks, current progress and the file link before dispatch. Ready items can start together. Never treat a helper invocation as proof of the underlying result.
+
+Writes print progress, changed IDs, newly unblocked items and stale results or assignments. Each start still active at the end of the batch prints `attempt ID TOKEN`. Send that ID and token with the assignment. Match the returned pair, inputs and evidence before verifying. Never substitute a newer token for a late reply. If an input changes, reopen the item before restarting, even for the same owner.
+
+The table reserves `-` for missing owners and evidence. Supply a named owner for `start` and an evidence reference for `verify` and `finish`. After migration, reopen any verified item with `-` as evidence and verify it with a current report before finishing. A lone dash remains a valid item ID.
 
 | Command after FILE | Effect |
 | --- | --- |
 | `add ID RESULT CHECK WEIGHT [PREREQUISITE ...]` | Immutable definition. Use 1 for comparable items or integer relative effort 1–100. Include the criterion in the result or use its ID. |
 | `priority ID P0` | Reorder work, P0 highest through P9 lowest. |
-| `after ID [PREREQUISITE ...]` | Replace prerequisites. Recheck affected work. |
-| `start ID OWNER` | Assign or hand over ready work. Use a short owner ID. Skip repeated starts for the same active owner. |
-| `verify ID EVIDENCE` | Record an observed pass with a revision or evidence location. |
+| `after ID [PREREQUISITE ...]` | Replace prerequisites. Changing the set invalidates affected assignments and passes. Order is immaterial. |
+| `start ID OWNER` | Assign ready work or hand it over to a different owner. Repeating the same active owner returns the existing token. |
+| `verify ID TOKEN EVIDENCE` | Record one observed pass for the active attempt. Link evidence for the exact inputs. |
 | `block ID REASON`, `reopen ID REASON` | Keep blocked work in scope. Reopen stale passes and invalidate dependent results. |
 | `retire ID REASON` | Keep the retired status. Add successors first, redirect dependencies and name successors in the reason. |
-| `compact` | Migrate the current plan without changing its state. |
-| `show` | Read the current plan. Resolve manual edits before continuing. |
-| `finish "VERDICT AND EVIDENCE"`, then `check` | Record the final scope and acceptance verdict. Check fails until all live items pass and a current verdict exists. Any later plan change clears it. |
+| `show` | Read the full plan, including active tokens. Resolve manual edits before continuing. |
+| `finish PASS EVIDENCE`, then `check` | Link the independent acceptance report for the final candidate. Only explicit PASS with separate evidence and all live items verified can finish. A real plan change clears the verdict. |
 
-Quote each multiword argument. Batch accepts one shell-quoted command per line and saves all or none. Keep the managed section intact. The checksum detects accidental edits. The percentage uses verified weight over current non-retired weight, rounded and capped at 99 until finish. Counts are unweighted. The root must verify scope, evidence and authority separately.
+Quote each multiword argument. Batch accepts one shell-quoted command per line and saves all or none. Use separate calls for a new assignment and its verification. Keep the managed section intact. The checksum detects accidental edits. The percentage uses verified weight over current non-retired weight, rounded and capped at 99 until finish. Counts are unweighted. For failed, pending or blocked acceptance, reopen or block affected work. The root must verify scope, evidence and authority separately.

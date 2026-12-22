@@ -33,6 +33,13 @@ In the project's AGENTS.md route multi-stage implementation (including follow-up
 
 For a concrete example, a command-line tool might get its requirements from the prompt, use its test suite and an invocation on a sample file for QA, and publish packages only on an explicit release request. A multi-repository workspace can link a separate local policy from AGENTS.md for its task tracker, shared registry, acceptance environment and promotion rules. Both use the same installed plugin.
 
+## Upgrade to Orchestrate 6.0
+
+1. Preserve active work. Record the current installed version, task paths, owner and shared registry. Versioned cache directories can disappear on reinstall. For 5.x sessions, save the exact two standalone scripts in a private directory outside the cache and switch their commands there first, or finish those sessions before updating. For 6.x, [pin the helpers](../plugins/komdosh-orchestrate/skills/orchestrate/references/runtime.md) when starting each task. Keep the same registry. Reconcile legacy alias keys as described [below](#upgrade-from-orchestrate-50).
+2. Run `codex plugin marketplace upgrade komdosh-architect` and `codex plugin add komdosh-orchestrate@komdosh-architect`. Refresh [optional roles](#optional-agent-roles) from the installed package. Start a fresh chat for the new instructions. Do not mix role versions on one assignment.
+3. For an existing plan, stop old writers, reconcile workers and live effects, back up the file privately and inspect `show`. Run `python3 "$helpers/todo.py" "$FILE" migrate` once. Verified items survive. Recheck their evidence. Reassign previous active work and obtain a new final verdict. Older helpers cannot write the new format. See the [command guide](../plugins/komdosh-orchestrate/skills/orchestrate/references/todo.md) for attempt tokens and `finish PASS EVIDENCE`.
+4. Finish or reconcile any 5.x operations before switching their owner to 6.x. Keep using the original root identity. Existing grants do not expire. A new `run` owns its keys for that operation alone. Follow [recovery instructions](../plugins/komdosh-orchestrate/skills/orchestrate/references/parallel-sessions.md#measure-and-resume) for retained grants. Never release a key just because a client changed.
+
 ## Upgrade from Orchestrate 5.0
 
 Finish active operations first. Inspect `status` with the old helper and release settled claims using their recorded keys. Resolve old alias claims before mixing clients. Keep the same registry. Use `--checkout DIR` for directories, including symlinks and subdirectories. Raw `checkout:` acquisitions now require the exact canonical key. Avoid spaces around the scope separator. After updating, refresh optional roles and start new chats. The four skill commands are unchanged.

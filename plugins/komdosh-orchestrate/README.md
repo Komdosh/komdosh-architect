@@ -1,6 +1,6 @@
 # Komdosh Orchestrate
 
-Give the [orchestration skill](skills/orchestrate/SKILL.md) a goal, observable acceptance criteria and a stopping point. The main chat delegates implementation and assigns a separate tester to verify the integrated change.
+Give the [orchestration skill](skills/orchestrate/SKILL.md) a goal, constraints and a stopping point. It identifies the outcome a user needs, tests the riskiest assumption early and delegates independent work. For a feature, a separate tester tries the workflow without the author's walkthrough, checks the requirements and reports the most consequential failure they can reproduce.
 
 ```text
 $komdosh-orchestrate:orchestrate
@@ -9,6 +9,10 @@ the contract is clear. Have a separate tester export filtered orders
 and check row count, Unicode and quoted fields. Stop before publishing.
 ```
 
+## Moving to 6.0
+
+Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-60) for running tasks. Version 6 changes the checklist format, assignment commands and recovery of interrupted operations. Existing plans require explicit migration before the first write.
+
 ## What happens during a run
 
 - The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
@@ -16,7 +20,7 @@ and check row count, Unicode and quoted fields. Stop before publishing.
 - New assignments usually start with a short brief and links to the original evidence. Repairs go back to the same specialist when available. One agent follows each CI run and shares changes. A changed input reopens affected checks and their dependents.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 
-For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. The first write with 5.5 removes legacy command history from the managed section. Switch all writers to 5.5 before updating an existing plan. The helper checks dependencies and completion when invoked. It cannot intercept edits or force a chat to load the skill.
+For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. Assignments carry attempt tokens so a late reply cannot verify a replacement assignment. Writes report progress and changed IDs. Use `show` for the whole plan. The helper requires an explicit PASS and supporting evidence to finish. The tester and root remain responsible for assessing that evidence.
 
 ## Example plan and update
 
@@ -30,7 +34,7 @@ Suppose the CSV contract is settled and two of three sample orders match the fil
 
 T1 and T2 each verify only their own result. Run the download once both are ready. Other scenarios can proceed independently. At final acceptance, check coverage against the full request and reuse results that still match.
 
-If the tester finds that the browser saves a damaged file, the plan can change.
+A bookkeeper should be able to open the saved file in the intended tool. If downloads can be interrupted, check whether a partial file looks complete and whether a retry keeps the filter. Send a reproduced defect back to the owner. Keep new product requests separate.
 
 > About 50% complete, 2 of 4 items verified. T1 and T2 passed. The download lost an embedded quote, so I added T4 to fix the round trip. T3 now waits for T4. I'll repeat the download on the repaired version.
 

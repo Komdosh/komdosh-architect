@@ -43,6 +43,11 @@ def normalize_key(key, acquiring):
 
 # Only waiting processes refresh tickets. An acquired claim never expires.
 TICKET_TTL = 30
+RUN_PREFIX = "run:"
+
+
+def root_owner(holder):
+    return holder.split(":", 2)[-1] if holder.startswith(RUN_PREFIX) else holder
 
 
 def inspect_registry(db, action, keys, owner):
@@ -63,12 +68,18 @@ def inspect_registry(db, action, keys, owner):
         return [dict(at=t, action=a, keys=json.loads(k), wait_ms=w) for t, a, k, w in rows]
     if "claims" not in tables:
         return []
-    return [dict(key=k, owner=o, since=s) for k, o, s in db.execute(
-        "SELECT key, owner, since FROM claims ORDER BY key") if not keys or k in keys]
+    claims = []
+    for key, holder, since in db.execute("SELECT key, owner, since FROM claims ORDER BY key"):
+        if not keys or key in keys:
+            row = dict(key=key, owner=root_owner(holder), since=since)
+            if holder.startswith(RUN_PREFIX):
+                row["run_owner"] = holder
+            claims.append(row)
+    return claims
 
 
 def blockers(db, keys, holders, owner, action, previous, ticket):
-    if action == "transfer":
+    if action == "transfer" or (action == "release" and previous):
         return {k: holders.get(k) for k in keys if holders.get(k) != previous}
     conflicts = {k: o for k, o in holders.items() if o != owner or action == "run"}
     if action != "release":
@@ -84,7 +95,7 @@ def blockers(db, keys, holders, owner, action, previous, ticket):
 
 def check_cycle(db, owner, keys):
     # Each key depends on its holder, then on earlier waiters in ticket order.
-    tail = dict(db.execute("SELECT key, owner FROM claims"))
+    tail = {key: root_owner(holder) for key, holder in db.execute("SELECT key, owner FROM claims")}
     dependencies = {}
     for other, resources in db.execute("SELECT owner, resources FROM waiters ORDER BY ticket"):
         for key in json.loads(resources):
@@ -102,6 +113,8 @@ def check_cycle(db, owner, keys):
 
 
 def mutate(db, action, keys, owner, previous, wait, start):
+    # Older clients compare claims.owner literally, so even they cannot resume this run as the root.
+    holder = f"{RUN_PREFIX}{os.urandom(16).hex()}:{owner}" if action == "run" else owner
     ticket = None
     delay = .05
     outcome = "cancelled"
@@ -127,19 +140,23 @@ def mutate(db, action, keys, owner, previous, wait, start):
                     raise Conflict("Timed out waiting for " + resources)
                 if not conflicts:
                     if action == "release":
-                        db.executemany("DELETE FROM claims WHERE key=? AND owner=?", [(k, owner) for k in keys])
+                        db.executemany("DELETE FROM claims WHERE key=? AND owner=?",
+                                       [(k, previous or owner) for k in keys])
                     elif action == "transfer":
                         db.executemany("UPDATE claims SET owner=?, since=? WHERE key=? AND owner=?",
                                        [(owner, int(now), k, previous) for k in keys])
                     else:
                         db.executemany("INSERT OR IGNORE INTO claims VALUES (?, ?, ?)",
-                                       [(k, owner, int(now)) for k in keys])
+                                       [(k, holder, int(now)) for k in keys])
                     if ticket is not None:
                         db.execute("DELETE FROM waiters WHERE ticket=?", (ticket,))
                     db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)",
                                (now, owner, action, resources, round(elapsed * 1000)))
-                    return dict(action=action, owner=owner, keys=keys)
-                if not wait or owner in holders.values():
+                    result = dict(action=action, owner=owner, keys=keys)
+                    if action == "run":
+                        result["run_owner"] = holder
+                    return result
+                if not wait or any(root_owner(o) == owner for o in holders.values()):
                     raise Conflict(json.dumps(conflicts))
                 if ticket is None:
                     check_cycle(db, owner, keys)
@@ -169,6 +186,8 @@ def coordinate(registry, action, keys, owner, previous=None, wait=0, checkouts=(
         raise ValueError("Use scoped keys such as task:issue-123 or resource:name.")
     if action not in ("status", "queue") and not (owner or "").strip():
         raise ValueError("Supply the root session identity.")
+    if owner and owner.startswith(RUN_PREFIX):
+        raise ValueError("Reserved run identity. Use the root identity and transfer --from-owner after reconciliation.")
     if action in ("status", "queue", "timeline"):
         if not registry.exists():
             return []
@@ -228,19 +247,23 @@ def main():
             raise
         if command:
             keys = result["keys"]
+
+            def release_run():
+                coordinate(args.registry, "release", keys, args.owner, previous=result["run_owner"])
+
             # A reader can delay commit after admission. Only run acquires exclusively new keys.
             if wait and time.monotonic() - start >= wait:
-                coordinate(args.registry, "release", keys, args.owner)
+                release_run()
                 raise Conflict("Timed out before starting the command.")
             try:
                 code = subprocess.run(command).returncode
             except OSError:
-                coordinate(args.registry, "release", keys, args.owner)
+                release_run()
                 raise
             if code:
                 print("Operation failed. Claims retained for reconciliation: " + json.dumps(keys), file=sys.stderr)
                 return code if code > 0 else 128 - code
-            coordinate(args.registry, "release", keys, args.owner)
+            release_run()
             return 0
     except Conflict as exc:
         print(f"Claim conflict: {exc}", file=sys.stderr)

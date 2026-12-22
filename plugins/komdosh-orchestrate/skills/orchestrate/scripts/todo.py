@@ -1,6 +1,6 @@
 """Maintain one root-owned Markdown checklist. See references/todo.md."""
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import os
 from pathlib import Path
@@ -13,6 +13,8 @@ import tempfile
 START = "<!-- komdosh-todo -->"
 END = "<!-- /komdosh-todo -->"
 HISTORY = "\n### TODO history\n\n"
+TITLE = "## TODO (v6)"
+PASS = "\n\nVerdict: PASS\nEvidence: "
 
 
 @dataclass
@@ -25,6 +27,7 @@ class Item:
     owner: str = "-"
     note: str = "-"
     priority: str = "P1"
+    attempt: str = "-"
 
 
 def require(condition, message):
@@ -32,13 +35,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def apply(items, command):
+def apply(items, command, verdict, *, history=False):
     action, key, *args = command
     require(all(x.strip() and len(x.splitlines()) == 1 and "\n" not in x and
                 "\r" not in x and "<!--" not in x for x in command), "Invalid field")
+    if not history and action in ("start", "verify", "finish") and args:
+        require(args[-1].strip() != "-", "Missing owner" if action == "start" else "Missing evidence")
     if action == "finish":
-        require(not args and all_done(items), "Finish requires complete work and one verdict")
-        return
+        require(all_done(items), "Finish requires complete work")
+        if history:
+            require(not args, "Expected legacy verdict")
+            return key
+        require(key == "PASS" and len(args) == 1, "Expected finish PASS EVIDENCE")
+        missing = [k for k, item in items.items() if item.state == "verified" and item.note.strip() == "-"]
+        require(not missing, "Reopen items with missing evidence: " + ", ".join(missing))
+        return args[0]
     if action == "add":
         result, check, weight, *after = args
         require(re.fullmatch(r"[A-Za-z0-9._-]+", key) and key not in items, "Invalid or reused ID")
@@ -48,6 +59,8 @@ def apply(items, command):
     item = items[key]
     if action in ("add", "after"):
         if action == "after":
+            if not history and set(args) == set(item.after):
+                return verdict
             item.after = tuple(args)
         pending = list(item.after)
         seen = set()
@@ -59,23 +72,34 @@ def apply(items, command):
                 seen.add(dep)
                 pending.extend(items[dep].after)
     elif action == "priority":
+        if not history and args == [item.priority]:
+            return verdict
         item.priority, = args
         require(re.fullmatch(r"P[0-9]", item.priority), "Expected P0..P9")
     elif action == "retire":
         item.note, = args
         require(not any(key in i.after and i.state != "retired" for i in items.values()),
                 "Redirect dependencies before retirement")
-        item.state = "retired"
+        item.state, item.attempt = "retired", "-"
     elif action in ("start", "verify", "block", "reopen"):
-        value, = args
+        if action == "verify" and not history:
+            require(len(args) == 2, "Expected verify ID ATTEMPT EVIDENCE")
+            attempt, value = args
+            require(item.state == "active" and attempt == item.attempt, f"No matching active attempt for {key}")
+        else:
+            value, = args
         require(item.state != "verified" or action == "reopen", "Reopen verified work first")
         if action in ("start", "verify"):
             require(all(items[d].state == "verified" for d in item.after), "Waiting for prerequisites")
             require(item.state != "blocked", "Reopen blocked work first")
         if action == "start":
+            if not history and item.state == "active" and item.owner == value:
+                return verdict
+            if not history:
+                item.attempt = os.urandom(16).hex()
             item.owner, item.state, item.note = value, "active", "-"
         else:
-            item.note = value
+            item.note, item.attempt = value, "-"
             item.state = {"verify": "verified", "block": "blocked", "reopen": "ready"}[action]
     else:
         raise ValueError(f"Unknown action {action}")
@@ -87,9 +111,11 @@ def apply(items, command):
             if action == "after" or changed != key:
                 current = items[changed]
                 if current.state in ("verified", "active"):
-                    current.state, current.note = "ready", f"Recheck after change to {key}"
+                    current.state, current.attempt = "ready", "-"
+                    current.note = f"Recheck after change to {key}"
             stale.extend(k for k, i in items.items() if changed in i.after and
                          i.state in ("verified", "active"))
+    return ""
 
 
 def all_done(items):
@@ -101,33 +127,44 @@ def escape(value):
     return value.replace("&", "&amp;").replace("|", "&#124;")
 
 
-def render(items, verdict, legacy=False):
+def status(items, item):
+    if item.state == "ready" and any(items[d].state != "verified" for d in item.after):
+        return "waiting"
+    return item.state
+
+
+def progress(items, verdict):
     live = [i for i in items.values() if i.state != "retired"]
     done = [i for i in live if i.state == "verified"]
     total = sum(i.weight for i in live)
     percent = round(100 * sum(i.weight for i in done) / total) if total else 0
-    complete = all_done(items) and bool(verdict)
-    if not complete:
+    if not verdict or not all_done(items):
         percent = min(percent, 99)
-    rows = [START, "## TODO", "", f"**{percent}% · {len(done)}/{len(live)} verified**", "",
-            "| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    return f"{percent}% · {len(done)}/{len(live)} verified"
+
+
+def render(items, verdict, layout="v6"):
+    header = "| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |"
+    if layout == "v6":
+        header += " Attempt |"
+    rows = [START, TITLE if layout == "v6" else "## TODO", "", f"**{progress(items, verdict)}**", "",
+            header, "|---" * (header.count("|") - 1) + "|"]
     for key, i in sorted(items.items(), key=lambda pair: pair[1].priority):
-        status = i.state
-        if status == "ready" and any(items[d].state != "verified" for d in i.after):
-            status = "waiting"
-        fields = [key, i.priority, status, i.result, i.check, str(i.weight),
+        fields = [key, i.priority, status(items, i), i.result, i.check, str(i.weight),
                   ", ".join(i.after) or "-", i.owner, i.note]
-        if legacy:
+        if layout == "history":
             cells = [x.replace("|", "&#124;") for x in fields]
         else:
             cells = [escape(x) for x in fields]
             if i.after == ("-",):
                 cells[6] = "&#45;"
+            if layout == "v6":
+                cells.append(i.attempt)
         rows.append("| " + " | ".join(cells) + " |")
-    if complete and not legacy:
-        rows.extend(["", "Verdict: " + verdict])
-    return "\n".join(rows), complete
+    table = "\n".join(rows)
+    if verdict and all_done(items) and layout != "history":
+        table += (PASS if layout == "v6" else "\n\nVerdict: ") + verdict
+    return table
 
 
 def snapshot(table):
@@ -139,28 +176,53 @@ def load(section):
     items = {}
     verdict = ""
     if HISTORY in section:
+        layout = "history"
         table, history = section.split(HISTORY, 1)
         for line in history.splitlines():
-            entry = shlex.split(line)
-            apply(items, entry)
-            verdict = entry[1] if entry[0] == "finish" else ""
-        expected = render(items, verdict, legacy=True)[0] + "\n"
+            verdict = apply(items, shlex.split(line), verdict, history=True)
+        expected = render(items, verdict, layout) + "\n"
     else:
         table = section.rsplit("\n<!-- sha256 ", 1)[0]
         require(snapshot(table) == section + END, "Edited TODO. Reconcile manually")
-        body, _, verdict = table.partition("\n\nVerdict: ")
+        layout = "v6" if table.startswith(START + "\n" + TITLE + "\n") else "v5"
+        body, _, verdict = table.partition(PASS if layout == "v6" else "\n\nVerdict: ")
+        require(not verdict or verdict.strip(), "Missing final evidence")
         for row in body.split("\n"):
             if not row.startswith("| ") or row.startswith("| ID | Priority |"):
                 continue
             fields = [x.replace("&#124;", "|").replace("&amp;", "&")
                       for x in row[2:-2].split(" | ")]
+            attempt = fields.pop() if layout == "v6" else "-"
             key, priority, state, result, check, weight, deps, owner, note = fields
+            if layout == "v6":
+                require(re.fullmatch(r"[a-f0-9]{32}", attempt) if state == "active" else attempt == "-",
+                        "Invalid attempt")
             after = () if deps == "-" else tuple(deps.replace("&#45;", "-").split(", "))
             items[key] = Item(result, check, int(weight), after,
-                              "ready" if state == "waiting" else state, owner, note, priority)
-        expected = render(items, verdict)[0]
+                              "ready" if state == "waiting" else state, owner, note, priority, attempt)
+        expected = render(items, verdict, layout)
     require(items and table == expected, "Edited TODO. Reconcile manually")
-    return items, verdict
+    return items, verdict, layout != "v6"
+
+
+def report(previous, items, started):
+    changed, unblocked, stale = [], [], []
+    for key, item in items.items():
+        old = previous.get(key)
+        prior = status(previous, old) if old else None
+        current = status(items, item)
+        if old != item or prior != current:
+            changed.append(key)
+        if prior in ("waiting", "blocked") and current == "ready":
+            unblocked.append(key)
+        if prior in ("verified", "active") and current != "verified" and (
+                prior != current or old.attempt != item.attempt):
+            stale.append(key)
+    for label, keys in (("changed", changed), ("unblocked", unblocked), ("stale", stale)):
+        print(label, *keys)
+    for key in started:
+        if items[key].state == "active":
+            print("attempt", key, items[key].attempt)
 
 
 def run(path, command):
@@ -168,24 +230,45 @@ def run(path, command):
     original = path.read_bytes().decode() if path.exists() else ""
     items = {}
     verdict = ""
+    legacy = False
     if START in original or END in original:
         require(original.count(START) == original.count(END) == 1, "Invalid TODO markers")
         before, tail = original.split(START)
         block, suffix = tail.split(END)
-        items, verdict = load(START + block)
+        items, verdict, legacy = load(START + block)
     else:
         before, suffix = original + ("\n\n" if original else ""), "\n"
-    if command not in (["show"], ["check"], ["compact"]):
+    if command in (["show"], ["check"]):
+        require(items, "No TODO found")
+        if legacy:
+            print("Pre-v6 TODO. Use migrate before writing and reconfirm acceptance.")
+            if verdict:
+                print("Unconfirmed legacy verdict:", verdict)
+            verdict = ""
+        print(render(items, verdict, "v5" if legacy else "v6"))
+        if command == ["check"]:
+            require(verdict and all_done(items), "Incomplete TODO")
+        return
+
+    previous = {key: replace(item) for key, item in items.items()}
+    started = {}
+    if legacy:
+        require(command == ["migrate"], "Pre-v6 TODO. Run migrate separately before writing")
+        for item in items.values():
+            if item.state == "active":
+                item.state = "ready"
+        verdict = ""
+    elif command != ["migrate"]:
         commands = [command] if command != ["batch"] else [
             shlex.split(line) for line in sys.stdin if line.strip()]
         require(commands, "Empty batch")
         for entry in commands:
-            apply(items, entry)
-            verdict = entry[1] if entry[0] == "finish" else ""
+            verdict = apply(items, entry, verdict)
+            if entry[0] == "start":
+                started[entry[1]] = None
     require(items, "No TODO found")
-    table, complete = render(items, verdict)
-    if command not in (["show"], ["check"]):
-        updated = before + snapshot(table) + suffix
+    updated = before + snapshot(render(items, verdict)) + suffix
+    if updated != original:
         tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
         try:
             with tmp:
@@ -195,9 +278,10 @@ def run(path, command):
             os.replace(tmp.name, path)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
-    print(table)
-    if command == ["check"]:
-        require(complete, "Incomplete TODO")
+    print(progress(items, verdict))
+    if legacy:
+        print("Migrated. Restart active assignments and reconfirm final acceptance.")
+    report(previous, items, started)
 
 
 if __name__ == "__main__":

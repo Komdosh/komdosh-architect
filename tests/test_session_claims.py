@@ -1,6 +1,6 @@
 """Subprocess tests for competing roots on one local registry."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 import os
 import sqlite3
@@ -33,6 +33,9 @@ class SessionClaimTests(unittest.TestCase):
         result = self.request("observer", "status")
         self.assertEqual(result.returncode, 0, result.stderr)
         return {r["key"]: r["owner"] for r in json.loads(result.stdout)}
+
+    def run_owner(self, key):
+        return json.loads(self.request("observer", "status", key).stdout)[0]["run_owner"]
 
     def race(self, keys):
         barrier = threading.Barrier(len(keys))
@@ -223,6 +226,10 @@ class SessionClaimTests(unittest.TestCase):
         self.assertEqual(result.returncode, 7)
         self.assertEqual(self.owners(), {"dev:a": "one"})
         self.assertEqual(self.request("two", "claim", "dev:a").returncode, 3)
+        self.assertEqual(self.request("one", "claim", "dev:a").returncode, 3)
+        holder = self.run_owner("dev:a")
+        self.assertEqual(self.request("two", "transfer", "--from-owner", holder, "dev:a").returncode, 0)
+        self.assertEqual(self.owners(), {"dev:a": "two"})
 
     def test_dead_waiter_loses_place_but_legacy_claim_never_expires(self):
         self.registry.parent.mkdir()
@@ -289,8 +296,9 @@ class SessionClaimTests(unittest.TestCase):
     def start_run(self, marker, code, *args):
         return subprocess.Popen([sys.executable, SCRIPT, "--registry", self.registry, "--owner",
                                  "runner", "run", *args, "dev:b", "--", sys.executable, "-c",
-                                 "import pathlib,sys,time; pathlib.Path(sys.argv[1]).touch();" + code,
-                                 marker], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                 "import pathlib,sys; pathlib.Path(sys.argv[1]).touch();" + code,
+                                 marker], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
 
     def test_registry_lock_cannot_admit_run_after_deadline(self):
         self.request("one", "claim", "dev:a")
@@ -308,16 +316,63 @@ class SessionClaimTests(unittest.TestCase):
                 self.assertFalse(marker.exists())
                 self.assertEqual(self.owners(), {"dev:a": "one"})
 
-    def test_interrupted_run_retains_grant_until_reconciled(self):
+    @contextmanager
+    def held_run(self, *keys):
         marker = self.registry.parent / "child"
-        with self.start_run(marker, "time.sleep(1)") as proc:
+        with self.start_run(marker, "sys.stdin.read()", *keys) as proc:
             for _ in range(100):
                 if marker.exists():
                     break
                 time.sleep(.05)
-            self.assertTrue(marker.exists())
+            try:
+                self.assertTrue(marker.exists())
+                yield proc
+            finally:
+                proc.communicate(timeout=5)
+
+    def test_same_root_cannot_resume_a_scoped_run_or_claim_part_of_a_set(self):
+        with self.held_run() as proc:
+            result = self.request("runner", "claim", "--wait", "2", "dev:b", "branch:main")
+            self.assertEqual(result.returncode, 3, result.stdout)
+            self.assertEqual(self.owners(), {"dev:b": "runner"})
+            self.assertEqual(self.request("runner", "release", "dev:b").returncode, 3)
+            self.assertEqual(self.request("other", "transfer", "--from-owner", "runner", "dev:b").returncode, 3)
+            self.assertEqual(json.loads(self.request("runner", "queue").stdout), [])
+            self.assertIsNone(proc.poll())
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(self.request("runner", "claim", "dev:b", "branch:main").returncode, 0)
+        self.assertEqual(self.request("other", "claim", "dev:b").returncode, 3)
+
+    def test_run_participates_in_root_wait_cycles(self):
+        with self.held_run():
+            self.waiter("second", "dev:b", "branch:main")
+            result = self.request("runner", "claim", "--wait", "2", "branch:main")
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("cycle", result.stderr)
+
+    def test_stale_success_cannot_release_another_run_by_the_same_root(self):
+        with self.held_run("branch:main") as proc:
+            old = self.run_owner("dev:b")
+            with closing(sqlite3.connect(self.registry)) as db:
+                # Legacy clients compare the stored owner literally.
+                self.assertEqual(db.execute("SELECT DISTINCT owner FROM claims").fetchall(), [(old,)])
+            self.assertEqual(self.request(old, "claim", "dev:b").returncode, 1)
+            self.assertEqual(self.request("runner", "transfer", "--from-owner", old, "dev:b").returncode, 0)
+            self.assertEqual(self.request("runner", "release", "dev:b").returncode, 0)
+            result = self.request("runner", "run", "dev:b", "--", sys.executable, "-c", "exit(7)")
+            self.assertEqual(result.returncode, 7)
+            current = self.run_owner("dev:b")
+            self.assertNotEqual(current, old)
+        self.assertEqual(proc.returncode, 3)
+        self.assertEqual(self.run_owner("dev:b"), current)
+        self.assertEqual(self.run_owner("branch:main"), old)
+
+    def test_interrupted_run_retains_grant_until_reconciled(self):
+        with self.held_run() as proc:
             proc.kill()
-            proc.communicate(timeout=5)
         self.assertEqual(self.request("two", "claim", "dev:b").returncode, 3)
+        self.assertEqual(self.request("runner", "release", "dev:b").returncode, 3)
+        holder = self.run_owner("dev:b")
+        self.assertEqual(self.request("runner", "transfer", "--from-owner", holder, "dev:b").returncode, 0)
         self.assertEqual(self.request("runner", "release", "dev:b").returncode, 0)
         self.assertEqual(self.request("two", "claim", "dev:b").returncode, 0)
