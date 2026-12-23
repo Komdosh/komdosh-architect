@@ -24,6 +24,9 @@ ENTRYPOINTS = {
     "komdosh-developer:engineering-standards",
     "komdosh-orchestrate:design",
     "komdosh-orchestrate:orchestrate",
+    "komdosh-orchestrate:pause",
+    "komdosh-orchestrate:show-progress",
+    "komdosh-orchestrate:unstuck",
 }
 PLUGIN_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

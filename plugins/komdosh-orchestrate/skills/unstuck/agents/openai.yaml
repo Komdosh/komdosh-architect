@@ -1,0 +1,5 @@
+interface:
+  display_name: "Orchestrate · Unstuck"
+  short_description: "Diagnose a stalled task and resume authorized work"
+  brand_color: "#059669"
+  default_prompt: "Use $komdosh-orchestrate:unstuck to find what stalled and resume the current task safely."

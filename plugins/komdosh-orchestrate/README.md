@@ -22,6 +22,18 @@ Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob
 
 For multi-stage work the root uses the [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update includes verified progress. Assignments carry attempt tokens so a late reply cannot verify a replacement assignment. Writes report progress and changed IDs. Use `show` for the whole plan. The helper requires an explicit PASS and supporting evidence to finish. The tester and root remain responsible for assessing that evidence.
 
+## Control a run
+
+The root uses the first two skills when you ask for status or a run stalls. You can also use them in an ordinary chat without starting orchestration.
+
+| Request | What to expect |
+| --- | --- |
+| [`$komdosh-orchestrate:show-progress`](skills/show-progress/SKILL.md) How far along are we? | A read-only check of verified work by stage, blockers, the next milestone and a time range when there is enough evidence. |
+| [`$komdosh-orchestrate:unstuck`](skills/unstuck/SKILL.md) The build stopped reporting. Continue. | Check the original job before retrying. Reconnect if running, recover its result if finished, or diagnose the failure and resume within existing permissions. |
+| [`$komdosh-orchestrate:pause`](skills/pause/SKILL.md) Finish this iteration and pause. | Finish work already underway, push and deploy what passes the required gates within scope, and save an English restart plan and prompt. |
+
+Paste the saved prompt into a fresh chat with access to the same workspace. The new session checks for changes in scope, ownership, repository heads, CI and deployments. It reconciles the plan before resuming. Unverified delivery stays open.
+
 ## Example plan and update
 
 Suppose the CSV contract is settled and two of three sample orders match the filter.

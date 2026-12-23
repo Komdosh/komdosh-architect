@@ -1,0 +1,5 @@
+interface:
+  display_name: "Orchestrate · Pause"
+  short_description: "Deliver work in progress and prepare a fresh session"
+  brand_color: "#059669"
+  default_prompt: "Use $komdosh-orchestrate:pause to finish, push and deploy the current iteration and save an English restart plan and prompt."

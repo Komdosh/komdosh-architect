@@ -63,6 +63,14 @@ class MarketplaceTests(unittest.TestCase):
         (skill / "references/release.md").unlink()
         self.validate("references/release.md")
 
+    def test_run_controls_must_ship_with_orchestrate(self):
+        for name in ("pause", "show-progress", "unstuck"):
+            skill = self.plugin / "skills" / name
+            with self.subTest(name=name):
+                skill.rename(self.root / name)
+                self.validate(f"Missing public skills: ['komdosh-orchestrate:{name}']")
+                (self.root / name).rename(skill)
+
     def test_linked_claims_helper_must_ship(self):
         script = self.plugin / "skills/orchestrate/scripts/session_claims.py"
         script.unlink()

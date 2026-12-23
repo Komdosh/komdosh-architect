@@ -1,6 +1,6 @@
 {
   "name": "komdosh-orchestrate",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "description": "Coordinate agents through planning, parallel implementation, independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Komdosh Orchestrate",
     "shortDescription": "Coordinate agents and verify the final change.",
-    "longDescription": "The main chat plans around a user outcome, delegates independent work and resolves routine blockers. A separate tester tries the real workflow, challenges the result and verifies the final candidate. Delivery follows your workspace rules and requires authorization.",
+    "longDescription": "The main chat plans and delegates work, reports verified progress and recovers stalled tasks. A separate tester verifies the final candidate. Pause after an iteration and resume in a fresh chat. Delivery follows your workspace rules and requires authorization.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [
@@ -29,7 +29,8 @@
     ],
     "defaultPrompt": [
       "Use $komdosh-orchestrate:orchestrate to fully autonomously implement the following task.",
-      "Use $komdosh-orchestrate:design to review service boundaries and identify affected consumers."
+      "Use $komdosh-orchestrate:design to review service boundaries and identify affected consumers.",
+      "Use $komdosh-orchestrate:show-progress to check completed stages, blockers and time remaining."
     ],
     "brandColor": "#059669"
   }

@@ -82,6 +82,8 @@ Distinct payments must still create separate orders. Keep it local.
 
 The main chat plans the work and delegates independent tasks in parallel. A separate tester checks the final revision against the acceptance criteria. If concurrent delivery couldn’t be tested, the report should say so.
 
+During a run, ask `$komdosh-orchestrate:show-progress` for verified results by stage and a time estimate. If the run appears stuck, use `$komdosh-orchestrate:unstuck` to check what is still running and resume safely. Use `$komdosh-orchestrate:pause` to finish the current iteration, deliver authorized changes and [prepare a fresh chat](plugins/komdosh-orchestrate/README.md#control-a-run).
+
 Orchestrate also includes a [compact design skill](plugins/komdosh-orchestrate/skills/design/SKILL.md). Use `$komdosh-orchestrate:design` for a focused design question during planning. The standalone Architecture plugin adds the full set of workflows.
 
 <details>

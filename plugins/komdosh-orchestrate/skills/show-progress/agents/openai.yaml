@@ -1,0 +1,5 @@
+interface:
+  display_name: "Orchestrate · Show Progress"
+  short_description: "Check verified progress, blockers and time remaining"
+  brand_color: "#059669"
+  default_prompt: "Use $komdosh-orchestrate:show-progress to show verified progress by stage and the next check."

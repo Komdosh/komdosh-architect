@@ -21,6 +21,8 @@ In workspaces upgraded from 2.2, the installer also refreshes the previously reg
 
 ## Run multiple tasks
 
+Use `$komdosh-orchestrate:show-progress` for a status check and `$komdosh-orchestrate:unstuck` to recover an interrupted task. To stop after the current iteration and prepare a fresh chat, use `$komdosh-orchestrate:pause`. See [run controls](../plugins/komdosh-orchestrate/README.md#control-a-run).
+
 Open one chat per issue. Each root claims its issue and uses a separate worktree per repository by default. If you request an existing checkout, the chat claims its physical path before switching branches and holds it through final verification. Other participating sessions can use different worktrees in parallel. Their branches can still have merge conflicts. Agents recheck the integration base and affected tests when landing changes. Queue only overlapping operations on shared resources. The root releases each resource as soon as its operation and checks finish. Independent changes keep moving. Use the helper’s `queue`, `status` and `timeline` commands to inspect contention and stage times.
 
 Configure a common local registry path in the umbrella AGENTS.md when using several repositories or clones. The [coordination guide](../plugins/komdosh-orchestrate/skills/orchestrate/references/parallel-sessions.md) covers duplicate tasks, resource keys, inspecting active claims and resuming an interrupted chat. Coordination applies to sessions using that registry. Start fresh chats after upgrading; existing sessions need the same workflow before they can participate.
@@ -42,7 +44,7 @@ For a concrete example, a command-line tool might get its requirements from the 
 
 ## Upgrade from Orchestrate 5.0
 
-Finish active operations first. Inspect `status` with the old helper and release settled claims using their recorded keys. Resolve old alias claims before mixing clients. Keep the same registry. Use `--checkout DIR` for directories, including symlinks and subdirectories. Raw `checkout:` acquisitions now require the exact canonical key. Avoid spaces around the scope separator. After updating, refresh optional roles and start new chats. The four skill commands are unchanged.
+Finish active operations first. Inspect `status` with the old helper and release settled claims using their recorded keys. Resolve old alias claims before mixing clients. Keep the same registry. Use `--checkout DIR` for directories, including symlinks and subdirectories. Raw `checkout:` acquisitions now require the exact canonical key. Avoid spaces around the scope separator. After updating, refresh optional roles and start new chats. Existing skill commands are unchanged.
 
 ## Upgrade the design skill
 
