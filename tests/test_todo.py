@@ -38,6 +38,60 @@ class TodoTests(unittest.TestCase):
     def verify(self, key, evidence):
         return self.call("verify", key, self.start(key), evidence)
 
+    def test_priority_only_preserves_acceptance(self):
+        self.call("add", "A", "preview", "read-only", "1")
+        self.verify("A", "audit")
+        self.call("finish", "PASS", "independent")
+        self.call("priority", "A", "P0")
+        self.assertIn("Evidence: independent", self.call("check"))
+        self.call("reopen", "A", "new image")
+        self.call("check", ok=False)
+
+    def test_shared_branch_drift_and_scoped_recheck(self):
+        root = self.file.parent
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+        git("init", "-q")
+        self.call(batch="""add chart template render 1
+add image runtime digest 1
+add live workflow preview 1 chart image
+add ci current-head pipeline 1
+add release promotion accepted 1 live ci""")
+        for key in ("chart", "image", "live", "ci"):
+            self.verify(key, key + "-report")
+        promotion = self.start("release")
+        for name in ("shared", "service", "neighbor"):
+            (root / name).write_text("v1")
+        git("add", "shared", "service", "neighbor")
+        for name, stale in (("neighbor", []), ("shared", ["chart"]), ("service", ["image"])):
+            before = git("write-tree")
+            (root / name).write_text("v2")
+            git("add", name)
+            after = git("write-tree")
+            changed = []
+            for key, path in (("chart", "shared"), ("image", "service")):
+                code = subprocess.run(["git", "--literal-pathspecs", "diff", "--quiet",
+                                       "--no-ext-diff", "--no-textconv", "--ignore-submodules=none",
+                                       before, after, "--", path], cwd=root).returncode
+                self.assertIn(code, (0, 1))
+                if code:
+                    changed.append(key)
+            self.assertEqual(changed, stale)
+            self.call(batch="\n".join(f"reopen {k} changed" for k in ["ci", *changed]))
+            self.call("verify", "release", promotion, "stale", ok=False)
+            self.call("start", "release", "worker", ok=False)
+            view = self.call("show")
+            for key in ("chart", "image", "live"):
+                if key in changed or (key == "live" and changed):
+                    self.assertNotIn(key + "-report", view)
+                    self.verify(key, key + "-report")
+                else:
+                    self.assertIn(key + "-report", view)
+            self.verify("ci", "current pipeline")
+            promotion = self.start("release")
+
     def test_existing_journal_parallel_work_and_resume(self):
         self.file.write_bytes(b"# Legacy\r\n- [x] old\r\n")
         assignments = self.call(batch="""add A API fixture 2

@@ -72,10 +72,10 @@ def apply(items, command, verdict, *, history=False):
                 seen.add(dep)
                 pending.extend(items[dep].after)
     elif action == "priority":
-        if not history and args == [item.priority]:
-            return verdict
         item.priority, = args
         require(re.fullmatch(r"P[0-9]", item.priority), "Expected P0..P9")
+        if not history:
+            return verdict
     elif action == "retire":
         item.note, = args
         require(not any(key in i.after and i.state != "retired" for i in items.values()),

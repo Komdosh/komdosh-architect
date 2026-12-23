@@ -1,6 +1,6 @@
 # One execution checklist
 
-Only the root writes. Serialize `todo.py` commands. Use a dedicated private Markdown file outside the deliverable. Reuse an existing managed checklist even inside a legacy journal. Leave surrounding text untouched. For a legacy journal without a managed section, map existing IDs and pending checks once into a dedicated TODO and link it from the handoff. Keep one current list.
+Only the root writes. Follow the [selected runtime](runtime.md). The default [todo.py](../scripts/todo.py) commands below describe the Python writer. Serialize writes. Use a dedicated private Markdown file outside the deliverable. Reuse an existing managed checklist even inside a legacy journal. Leave surrounding text untouched. For a legacy journal without a managed section, map existing IDs and pending checks once into a dedicated TODO and link it from the handoff. Keep one current list.
 
 Write only plan changes through the helper. Never append prose, timestamps, chat excerpts, progress reports or agent replies to the file. Keep conversation history in Codex. Use short evidence references and blocker reasons. Update a separate handoff in place only when needed. Preserve others' work and omit secrets.
 
@@ -10,7 +10,7 @@ Use the [pinned helpers](runtime.md) throughout a task. After interruption run `
 
 Version 6 stores one checksummed table with current assignments and optional acceptance evidence. It writes no command log or sidecar. For pre-6 plans, `show` and `check` validate the checksum or replay historical commands as data and compare the table. Both flag any old verdict as unconfirmed. Progress is capped at 99% and `check` fails.
 
-Before upgrading an existing plan, stop older writers and review the old verdict and evidence. Run `python3 "$helpers/todo.py" "$FILE" migrate` separately. No other write is allowed first. Migration replaces only the managed section, drops command history and the unconfirmed verdict, keeps item evidence and returns active work to ready. Reopen stale passes, issue fresh assignments for outstanding work and require a new final verdict. Older helpers cannot read version 6.
+Keep active plans with their original helpers. Only for an explicitly authorized upgrade of an inactive Python plan, stop older writers and review the old verdict and evidence. Run `python3 "$helpers/todo.py" "$FILE" migrate` separately. No other write is allowed first. Migration replaces only the managed section, drops command history and the unconfirmed verdict, keeps item evidence and returns active work to ready. Reopen stale passes, issue fresh assignments for outstanding work and require a new final verdict. Older helpers cannot read version 6.
 
 ## Plan and assign
 
@@ -36,13 +36,13 @@ The table reserves `-` for missing owners and evidence. Supply a named owner for
 | Command after FILE | Effect |
 | --- | --- |
 | `add ID RESULT CHECK WEIGHT [PREREQUISITE ...]` | Immutable definition. Use 1 for comparable items or integer relative effort 1–100. Include the criterion in the result or use its ID. |
-| `priority ID P0` | Reorder work, P0 highest through P9 lowest. |
+| `priority ID P0` | Reorder work, P0 highest through P9 lowest. Priority alone preserves evidence and the final verdict. |
 | `after ID [PREREQUISITE ...]` | Replace prerequisites. Changing the set invalidates affected assignments and passes. Order is immaterial. |
 | `start ID OWNER` | Assign ready work or hand it over to a different owner. Repeating the same active owner returns the existing token. |
 | `verify ID TOKEN EVIDENCE` | Record one observed pass for the active attempt. Link evidence for the exact inputs. |
 | `block ID REASON`, `reopen ID REASON` | Keep blocked work in scope. Reopen stale passes and invalidate dependent results. |
 | `retire ID REASON` | Keep the retired status. Add successors first, redirect dependencies and name successors in the reason. |
 | `show` | Read the full plan, including active tokens. Resolve manual edits before continuing. |
-| `finish PASS EVIDENCE`, then `check` | Link the independent acceptance report for the final candidate. Only explicit PASS with separate evidence and all live items verified can finish. A real plan change clears the verdict. |
+| `finish PASS EVIDENCE`, then `check` | Link the independent acceptance report for the final candidate. Only explicit PASS with separate evidence and all live items verified can finish. Changes to scope, dependencies, assignments or results clear the verdict. |
 
 Quote each multiword argument. Batch accepts one shell-quoted command per line and saves all or none. Use separate calls for a new assignment and its verification. Keep the managed section intact. The checksum detects accidental edits. The percentage uses verified weight over current non-retired weight, rounded and capped at 99 until finish. Counts are unweighted. For failed, pending or blocked acceptance, reopen or block affected work. The root must verify scope, evidence and authority separately.
