@@ -23,11 +23,15 @@ Before extra work, waits or questions, trace the risk to user requirements, mand
 
 For costly choices compare equally safe alternatives by correctness, security, affected services and repositories, effort, maintenance, releases, serialized time, user involvement and recurring cost including recovery. Reconsider the design when changes repeatedly reverse, exceptions, windows or handoffs multiply, the sequence cannot fit, or effort grows without acceptance. Remove the cause before tuning pipelines, timeouts or resources. Use the [delivery rules](references/parallel-sessions.md#choose-a-delivery-unit) when planning a release or workflow.
 
+Before optimizing, name the hypothesis, baseline, target gap, maximum plausible gain and a measurable stop condition. Estimate the ceiling from avoidable work on the critical path of the same slow requests. Never subtract percentiles of different stages. If evidence is missing, measure first. Compare equivalent workloads and results within a stated trial budget. If the ceiling is too small for a useful gain or the stop condition fires, stop that experiment, link the result and redirect effort to the next measured contributor. Revisit a rejected hypothesis only with new evidence or changed inputs. Carry this decision into assignments and handoffs.
+
 ## Start and delegate
 
 For new work select the [workspace runtime or pinned defaults](references/runtime.md), then [claim the task and isolate writes](references/parallel-sessions.md#claim-the-task). Only the root manages claims. Acquire a named checkout with the task before mutation. Otherwise use isolated worktrees. Recheck base and state under ownership. Preserve unrelated work and keep write scope through final verification.
 
-Plan known changes directly. For a trivial edit the root may implement and delegate acceptance unless separate implementation is required. Use the fewest Codex subagents with distinct responsibilities. Keep authors separate from independent verification. Default to fresh contexts and inherited settings. Fork only when essential context cannot transfer safely. Give each worker IDs and active attempt tokens, role, paths, base, write limits, constraints, criteria, decisions, evidence links and expected return. Workers preserve concurrent edits and never redelegate. Reuse available owners for repairs in their domain. Send only deltas and failing inputs.
+Plan known changes directly. For a trivial edit the root may implement and delegate acceptance unless separate implementation is required. Use the fewest Codex subagents with distinct responsibilities. Keep authors separate from independent verification.
+
+Explicitly set `fork_turns="none"` on new assignments, including independent checks. Inherit model settings. Send a self-contained brief with role, IDs and active attempt tokens, goal, paths, base revision, write limits, constraints, criteria, decisions, evidence links and expected return. Workers preserve concurrent edits and never redelegate. Use `fork_turns="all"` only when essential context cannot transfer safely in a brief and sharing the history is permitted. State the reason. For repairs reuse the available owner with the delta, current token and failing inputs.
 
 Use current native roles or explicit project overrides. If unsure check once with [install_roles.py](scripts/install_roles.py) and `--check WORKSPACE`. For missing, stale or unloadable roles, including mid-chat updates, pass the linked TOML developer instructions to a built-in agent. Honor mandatory native types. If unavailable, report the gap, continue permitted checks and leave unmet independent acceptance pending.
 
@@ -46,7 +50,7 @@ Plan checks once per scenario. Give each expensive check, snapshot and CI or rol
 
 Retain failures and incomplete reports for diagnosis only. Link successful complete original evidence to the tested and current revisions and explain equivalence. Inspect the delta against each check's effective inputs, including relevant dirty and new files, shared charts, schemas, configuration, generated artifacts, resolved dependencies, command, options, toolchain, runtime identity and environment. Unrelated repository changes, handoffs, compaction and status changes alone invalidate nothing. Repeat affected or uncertain checks. Reconcile test identities, skips, replacements and failures. Preserve explicit revision requirements and required CI on the current candidate.
 
-Use one background observer per run, project waits or bounded backoff. Share full private logs, reports, artifacts and exits. Send changes, failures and completion with links and short redacted excerpts. Recheck mutable state at gates.
+Join the existing background observer for the same project and run or start one using project waits or bounded backoff. Forward stage changes, failures and completion to all consumers with links and short redacted excerpts. Share original private logs, reports, artifacts and exact exits. Avoid parallel job polling. Inspect jobs directly on a stall, lost signal or failure. Recheck mutable state at gates.
 
 ## Advance each deliverable
 
@@ -58,10 +62,15 @@ Use one background observer per run, project waits or bounded backoff. Share ful
 
 ## Report progress
 
-Update at milestones, material changes or blockers and roughly once a minute during sustained work unless directed otherwise. Combine nearby updates. For unchanged waits name the pending signal then report changes. Lead substantive multi-stage updates with helper percentage and verified count. Explain weighting or changed estimates briefly. Distinguish effort from verified user outcomes, remaining acceptance and delivery. Reserve 100% for verified completion.
+Update at milestones, material changes or blockers and roughly once a minute during sustained work unless directed otherwise. Combine nearby updates. For unchanged waits name the pending signal then report changes. In substantive updates and at closure report two results separately.
+
+- **Plan** — give the helper effort percentage and verified count. Explain weighting or changed estimates briefly.
+- **Goal** — report what the user can do or the measured result against the target, with evidence and the remaining gap or missing check. For numeric goals give baseline, current value, target, units and comparable conditions. Mark the goal met, unmet or unverified. A completed experiment can leave the goal open. Keep required acceptance and delivery in scope.
 
 ## Resume and close
 
 After interruption or compaction recover the [original runtime](references/runtime.md), run `show`, [reconcile](references/parallel-sessions.md#measure-and-resume) assignments, claims, effects and evidence, then show the refreshed checklist before dispatch. For long or interrupted work keep one short private checkpoint with facts missing from the TODO, including scope, constraints, paths, ownership, revisions, dirty inputs, jobs, evidence and next checks. Omit secrets.
 
-Have the tester reconcile independent verdicts against the full request, approved changes, TODO and exact final commits or complete uncommitted inputs including new files. Send deltas and outstanding evidence. Verify coverage and finish missing work. Distinguish implementation, tests, CI, merge, deployment and live acceptance per criterion. For multi-stage tasks require every live item verified, an independent positive verdict on final inputs, `finish PASS EVIDENCE` and passing `check`. Release settled claims. If nothing can advance, report the exact blocker and what would unlock it.
+Have the tester reconcile independent verdicts against the full request, approved changes, TODO and exact final commits or complete uncommitted inputs including new files. Send deltas and outstanding evidence. Verify coverage and finish missing work. Distinguish implementation, tests, CI, merge, deployment and live acceptance per criterion. If a required goal is unmet or unverified, keep or restore its check and withhold PASS even if all listed items passed.
+
+For multi-stage tasks require every live item verified and inspect a separate whole-task verdict from the independent tester naming the final candidate and evidence. Never substitute a copy or alias of an item report. [Close the plan](references/todo.md#close-the-plan) only on PASS. Preserve each exit and record success, report 100% and release task ownership as complete only after both `finish PASS EVIDENCE` and `check` succeed. Release settled resources promptly. If nothing can advance, report the exact blocker and what would unlock it.

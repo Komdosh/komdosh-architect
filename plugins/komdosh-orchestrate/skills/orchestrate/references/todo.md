@@ -36,7 +36,7 @@ The table reserves `-` for missing owners and evidence. Supply a named owner for
 | Command after FILE | Effect |
 | --- | --- |
 | `add ID RESULT CHECK WEIGHT [PREREQUISITE ...]` | Immutable definition. Use 1 for comparable items or integer relative effort 1–100. Include the criterion in the result or use its ID. |
-| `priority ID P0` | Reorder work, P0 highest through P9 lowest. Priority alone preserves evidence and the final verdict. |
+| `priority ID P0` | Reorder work, P0 highest through P9 lowest. Priority alone preserves evidence and a valid final verdict. |
 | `after ID [PREREQUISITE ...]` | Replace prerequisites. Changing the set invalidates affected assignments and passes. Order is immaterial. |
 | `start ID OWNER` | Assign ready work or hand it over to a different owner. Repeating the same active owner returns the existing token. |
 | `verify ID TOKEN EVIDENCE` | Record one observed pass for the active attempt. Link evidence for the exact inputs. |
@@ -46,3 +46,21 @@ The table reserves `-` for missing owners and evidence. Supply a named owner for
 | `finish PASS EVIDENCE`, then `check` | Link the independent acceptance report for the final candidate. Only explicit PASS with separate evidence and all live items verified can finish. Changes to scope, dependencies, assignments or results clear the verdict. |
 
 Quote each multiword argument. Batch accepts one shell-quoted command per line and saves all or none. Use separate calls for a new assignment and its verification. Keep the managed section intact. The checksum detects accidental edits. The percentage uses verified weight over current non-retired weight, rounded and capped at 99 until finish. Counts are unweighted. For failed, pending or blocked acceptance, reopen or block affected work. The root must verify scope, evidence and authority separately.
+
+## Close the plan
+
+Use the scenario report for T3. For final acceptance obtain a separate independent tester verdict covering the full request, candidate identity and observed results by criterion. Open it and verify the evidence against the current candidate. A different filename, copied report or helper percentage cannot establish acceptance.
+
+The Python writer resolves local references relative to the plan directory. It compares paths and existing file identities, including symlinks and hard links. URI references are opaque. Use plain paths for local files. The helper does not read reports or authenticate authors. A reused reference leaves acceptance unconfirmed on `show` and fails `check`. The next successful write clears that invalid verdict even when the priority stays the same. Keep the original plan and replace the verdict through `finish` after independent acceptance.
+
+Run each command only after its predecessor succeeds. For example, with the tester's final report in `acceptance.md` alongside the plan, run in a subshell
+
+```sh
+(
+  python3 "$helpers/todo.py" "$FILE" finish PASS acceptance.md || exit "$?"
+  python3 "$helpers/todo.py" "$FILE" check || exit "$?"
+  printf '%s\n' 'Closure checks passed'
+)
+```
+
+Keep both results and the failing exit on error. Only record completion or release the task as complete on success. After interruption inspect the plan and the current evidence before resuming.

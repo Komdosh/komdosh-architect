@@ -123,6 +123,23 @@ def all_done(items):
     return states == {"verified"}
 
 
+def evidence_id(directory, reference):
+    reference = reference.strip()
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", reference):
+        return reference
+    path = os.path.realpath(directory / reference)
+    if os.path.exists(path):
+        info = os.stat(path)
+        return info.st_dev, info.st_ino
+    return path
+
+
+def reused_evidence(directory, items, verdict):
+    final = evidence_id(directory, verdict)
+    return next((key for key, item in items.items() if item.state == "verified"
+                 and evidence_id(directory, item.note) == final), None)
+
+
 def escape(value):
     return value.replace("&", "&amp;").replace("|", "&#124;")
 
@@ -238,6 +255,9 @@ def run(path, command):
         items, verdict, legacy = load(START + block)
     else:
         before, suffix = original + ("\n\n" if original else ""), "\n"
+    if not legacy and verdict and (duplicate := reused_evidence(path.parent, items, verdict)):
+        print(f"Unconfirmed verdict. Final evidence reused from {duplicate}: {verdict}")
+        verdict = ""
     if command in (["show"], ["check"]):
         require(items, "No TODO found")
         if legacy:
@@ -264,6 +284,9 @@ def run(path, command):
         require(commands, "Empty batch")
         for entry in commands:
             verdict = apply(items, entry, verdict)
+            if entry[0] == "finish":
+                duplicate = reused_evidence(path.parent, items, verdict)
+                require(not duplicate, f"Use separate final evidence. Already used by {duplicate}")
             if entry[0] == "start":
                 started[entry[1]] = None
     require(items, "No TODO found")

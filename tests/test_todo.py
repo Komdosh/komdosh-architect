@@ -1,5 +1,6 @@
 """Run the packaged checklist against private, disposable journals."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -202,6 +203,47 @@ block C unavailable""")
         self.assertIn("99%", self.call("check", ok=False))
         self.call("finish", "PASS", "qa/revision-B.txt")
         self.assertIn("Verdict: PASS\nEvidence: qa/revision-B.txt", self.call("check"))
+
+    def test_final_report_must_be_separate_from_item_evidence(self):
+        self.call("add", "Q", "scenario", "test", "1")
+        self.verify("Q", "scenario.md")
+        report = self.file.parent / "scenario.md"
+        report.write_text("scenario passed")
+        (self.file.parent / "link").symlink_to(report)
+        os.link(report, self.file.parent / "hardlink")
+        for alias in ("scenario.md", " ./scenario.md ", "sub/../scenario.md", str(report), "link", "hardlink"):
+            with self.subTest(alias=alias):
+                self.call("finish", "PASS", alias, ok=False)
+        self.call(batch="priority Q P2\nfinish PASS link", ok=False)
+        self.assertIn("99%", self.call("check", ok=False))
+        self.call("finish", "PASS", "acceptance.md")
+        self.call("check")
+        (self.file.parent / "acceptance.md").symlink_to(report)
+        self.assertNotIn("100%", self.call("check", ok=False))
+        self.call("finish", "PASS", "new acceptance.md")
+        self.call("check")
+
+    def test_priority_rechecks_retained_verdict_even_on_no_op(self):
+        self.call("add", "Q", "scenario", "test", "1")
+        self.verify("Q", "report.md")
+        report = self.file.parent / "report.md"
+        report.write_text("scenario passed")
+        for priority in ("P1", "P2"):
+            with self.subTest(priority=priority):
+                final = self.file.parent / f"acceptance-{priority}.md"
+                self.call("finish", "PASS", final.name)
+                final.symlink_to(report)
+                self.assertIn("99%", self.call("show"))
+                self.assertIn("99%", self.call("priority", "Q", priority))
+                self.assertNotIn("Verdict: PASS", self.file.read_text())
+                self.assertIn(f"| Q | {priority} | verified |", self.call("check", ok=False))
+
+    def test_opaque_references_keep_their_identity(self):
+        self.call("add", "Q", "scenario", "test", "1")
+        self.verify("Q", "https://example.org/a//b")
+        self.call("finish", "PASS", "https://example.org/a//b", ok=False)
+        self.call("finish", "PASS", "https://example.org/a/b")
+        self.call("check")
 
     def test_no_op_commands_preserve_attempt_file_and_finish(self):
         self.call(batch="""add API service pass 1

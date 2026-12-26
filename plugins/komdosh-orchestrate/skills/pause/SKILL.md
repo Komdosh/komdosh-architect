@@ -18,7 +18,7 @@ The root coordinates the pause. A direct `$komdosh-orchestrate:pause` requests d
 
 Update one private, persistent Markdown checkpoint in the task directory outside the deliverable and plugin cache, even after partial delivery. Link the existing TODO by absolute path. Keep a single execution checklist. Write current facts and next actions in English, omitting secrets, chat history and progress logs.
 
-- **Goal and limits.** Record the intended outcome, acceptance criteria, decisions, authorized targets and unresolved approvals.
+- **Goal and limits.** Record the intended outcome, acceptance criteria, decisions, authorized targets and unresolved approvals. Preserve goal status separately from plan progress, including the latest measurement, target, rejected hypotheses, evidence and stop conditions.
 - **Recovery.** Record the task key, [original runtime paths](../orchestrate/references/runtime.md), registry path, owner, retained keys, outstanding jobs and how to check them. Use absolute local paths and stable evidence links.
 - **Delivery.** For each repository record the worktree, branch, base, candidate, remaining local changes and test evidence by TODO ID. Distinguish pushed, merged, deployed and live-verified results with remote refs, CI links, artifact identities, targets and timestamps. Flag pending, failed and unknown outcomes explicitly.
 - **Next steps.** Summarize all remaining work in English by TODO ID and dependency order, including deferred items. Identify the first unresolved result, its prerequisites, the next check and expected observation. Explain how to unblock dependent work. If nothing remains, say so.
