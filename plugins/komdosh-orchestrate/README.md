@@ -22,7 +22,9 @@ Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob
 
 For multi-stage work the root uses the workspace runtime or the default [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update separates plan progress from the observed user outcome. Assignments carry attempt tokens so a late reply cannot verify a replacement assignment. Writes report progress and changed IDs. Use `show` for the whole plan. The root checks the tester's separate verdict against the final candidate and [closes the plan](skills/orchestrate/references/todo.md#close-the-plan) only after both `finish` and `check` succeed.
 
-For a performance goal, an experiment can finish while the target remains unmet. The team estimates the most a change can save on the measured workload and sets a stop condition before tuning. When a hypothesis cannot explain a useful improvement, the team checks the next measured contributor.
+When a stage or scope changes, the root updates one [private handoff](skills/orchestrate/references/todo.md#change-stage-or-scope) with the remaining outcomes, permissions, ownership and links to matching evidence. Running tasks keep their pinned helpers.
+
+For a performance goal, the team [checks each proposed trial](skills/orchestrate/references/todo.md#decide-the-next-trial) against the remaining gap, useful gain and stop conditions. A trial can finish while the goal remains unmet.
 
 ## Control a run
 

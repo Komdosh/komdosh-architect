@@ -23,7 +23,7 @@ Before extra work, waits or questions, trace the risk to user requirements, mand
 
 For costly choices compare equally safe alternatives by correctness, security, affected services and repositories, effort, maintenance, releases, serialized time, user involvement and recurring cost including recovery. Reconsider the design when changes repeatedly reverse, exceptions, windows or handoffs multiply, the sequence cannot fit, or effort grows without acceptance. Remove the cause before tuning pipelines, timeouts or resources. Use the [delivery rules](references/parallel-sessions.md#choose-a-delivery-unit) when planning a release or workflow.
 
-Before optimizing, name the hypothesis, baseline, target gap, maximum plausible gain and a measurable stop condition. Estimate the ceiling from avoidable work on the critical path of the same slow requests. Never subtract percentiles of different stages. If evidence is missing, measure first. Compare equivalent workloads and results within a stated trial budget. If the ceiling is too small for a useful gain or the stop condition fires, stop that experiment, link the result and redirect effort to the next measured contributor. Revisit a rejected hypothesis only with new evidence or changed inputs. Carry this decision into assignments and handoffs.
+Before **each optimization trial**, including retries and handovers, [check feasibility](references/todo.md#decide-the-next-trial). Assign tuning only for one feasible trial. Include the hypothesis, comparable baseline, current gap, ceiling and source, useful gain, remaining budget, stop rule and decision. Measure missing inputs first. Carry rejected hypotheses into assignments and handoffs. Revisit only with changed evidence or inputs.
 
 ## Start and delegate
 
@@ -44,13 +44,17 @@ Before implementation edits or assignments create or reconcile the persistent [c
 - Use `start` for assignments and handovers. Require the issued ID and attempt token with tested inputs, evidence and new work. Reject stale replies. Reopen affected passes, assignments and dependents on input change or uncertainty. Verify only matching evidence.
 - Record changes before dependent actions or updates. Preserve issued IDs, criteria, results and checks. Retire obsolete items with reasons, link successors and redirect dependencies. Only authorized scope changes can drop requirements. Recheck coverage on scope changes. Retired items earn no credit.
 
+On a stage or scope change, reconcile each requested outcome against the end-to-end scenario before dispatch. Refresh the [compact handoff](references/todo.md#change-stage-or-scope) in place. A new stage grants no new authority and resets no ownership, attempts or pins.
+
 ## Share evidence once
 
-Plan checks once per scenario. Give each expensive check, snapshot and CI or rollout watch one owner. Batch compatible checks and run independent ones concurrently within resource limits. Diagnose failures immediately with focused checks. Defer expensive integration until inputs align. Run independent QA once per ready integrated scenario unless changes, unresolved risks or required gates warrant more.
+Plan checks once per scenario. Give each expensive check and snapshot one owner. Batch compatible checks on a checkout before queuing. Use project capacity controls across builds, devices and other heavy jobs. Bound total wait separately from execution time. Diagnose failures immediately with focused checks. Defer expensive integration until inputs align. Run independent QA once per ready integrated scenario unless changes, unresolved risks or required gates warrant more.
 
 Retain failures and incomplete reports for diagnosis only. Link successful complete original evidence to the tested and current revisions and explain equivalence. Inspect the delta against each check's effective inputs, including relevant dirty and new files, shared charts, schemas, configuration, generated artifacts, resolved dependencies, command, options, toolchain, runtime identity and environment. Unrelated repository changes, handoffs, compaction and status changes alone invalidate nothing. Repeat affected or uncertain checks. Reconcile test identities, skips, replacements and failures. Preserve explicit revision requirements and required CI on the current candidate.
 
-Join the existing background observer for the same project and run or start one using project waits or bounded backoff. Forward stage changes, failures and completion to all consumers with links and short redacted excerpts. Share original private logs, reports, artifacts and exact exits. Avoid parallel job polling. Inspect jobs directly on a stall, lost signal or failure. Recheck mutable state at gates.
+For local jobs, CI and rollouts join the project's single observer per run or start one with project waits or bounded backoff. Forward changes, failures and completion with links and short redacted excerpts. Avoid duplicate polling and rereading unchanged logs. Inspect directly on timeout, lost signal or failure. Recheck mutable state at gates.
+
+Send QA the checkout root, candidate, available manifest, original report paths, private logs, artifacts, exact exits and original verdict together. Reuse automatic private metrics for waits, timeouts, observation and independent acceptance when available. Preserve zero waits and distinguish missing data.
 
 ## Advance each deliverable
 
@@ -65,11 +69,11 @@ Join the existing background observer for the same project and run or start one 
 Update at milestones, material changes or blockers and roughly once a minute during sustained work unless directed otherwise. Combine nearby updates. For unchanged waits name the pending signal then report changes. In substantive updates and at closure report two results separately.
 
 - **Plan** — give the helper effort percentage and verified count. Explain weighting or changed estimates briefly.
-- **Goal** — report what the user can do or the measured result against the target, with evidence and the remaining gap or missing check. For numeric goals give baseline, current value, target, units and comparable conditions. Mark the goal met, unmet or unverified. A completed experiment can leave the goal open. Keep required acceptance and delivery in scope.
+- **Goal** — for each outcome report what the user can do or the measured result against the target, with evidence and the remaining gap or missing check. For numeric goals give baseline, current value, target, units and comparable conditions. Mark each goal met, unmet or unverified. A completed experiment can leave the goal open. Keep required acceptance and delivery in scope.
 
 ## Resume and close
 
-After interruption or compaction recover the [original runtime](references/runtime.md), run `show`, [reconcile](references/parallel-sessions.md#measure-and-resume) assignments, claims, effects and evidence, then show the refreshed checklist before dispatch. For long or interrupted work keep one short private checkpoint with facts missing from the TODO, including scope, constraints, paths, ownership, revisions, dirty inputs, jobs, evidence and next checks. Omit secrets.
+After interruption or compaction recover the [original runtime](references/runtime.md), run `show`, [reconcile](references/parallel-sessions.md#measure-and-resume) assignments, claims, effects and evidence against the [handoff](references/todo.md#change-stage-or-scope), then show the refreshed checklist before dispatch.
 
 Have the tester reconcile independent verdicts against the full request, approved changes, TODO and exact final commits or complete uncommitted inputs including new files. Send deltas and outstanding evidence. Verify coverage and finish missing work. Distinguish implementation, tests, CI, merge, deployment and live acceptance per criterion. If a required goal is unmet or unverified, keep or restore its check and withhold PASS even if all listed items passed.
 

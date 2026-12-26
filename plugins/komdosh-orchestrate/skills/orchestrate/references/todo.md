@@ -4,6 +4,38 @@ Only the root writes. Follow the [selected runtime](runtime.md). The default [to
 
 Write only plan changes through the helper. Never append prose, timestamps, chat excerpts, progress reports or agent replies to the file. Keep conversation history in Codex. Use short evidence references and blocker reasons. Update a separate handoff in place only when needed. Preserve others' work and omit secrets.
 
+## Change stage or scope
+
+For long or multi-stage work, refresh one short private checkpoint outside the plan. Use this format with any writer, including a pinned earlier version. Update changed facts in place. Link stable details, omit secrets and history, and leave the checklist in its original file.
+
+| Field | Keep just enough to resume |
+| --- | --- |
+| Change | Previous → current stage, requested scope delta and source, unchanged constraints, decisions, authorized actions and pending approvals |
+| Outcomes | End-to-end result per goal, met / unmet / unverified, proof by ID, gap and any stopped hypotheses |
+| Run | Existing plan and task key, absolute pinned writer and claims paths, registry, owner, retained keys, active attempts via `show`, outstanding jobs and uncertain effects |
+| Inputs | Checkout, base and candidate per repository, dirty and new inputs, original evidence links, what changed and which checks remain valid |
+| Next | Remaining outcome IDs, first missing observation, owner, blocker or next check and expected result |
+
+Check the full request against surviving coverage. Keep independent passes with matching inputs. Reopen stale dependents and add missing checks through the original writer. A handoff alone never transfers claims, migrates a plan or approves delivery. On resume verify these facts read-only before acting.
+
+## Decide the next trial
+
+Estimate the maximum removable work on the critical path of the **same slow requests**, accounting for overlap and indirect effects. Never subtract stage percentiles. Use one metric and unit. Compare the latest comparable result to the target in the intended direction. Express the gap as a positive improvement still needed, or zero when met. Default to closing the gap. A smaller minimum needs an evidenced reason a partial step is useful and a route to address the rest. Never relax the target.
+
+Run [trial.py](../scripts/trial.py) from the trusted skill directory before dispatching each trial, or use these same rules directly if unavailable. This stateless calculation never replaces a pinned helper. For example, with p99 at 118 ms against a 100 ms goal and a useful minimum of 5 ms, a ceiling of 4 ms rules out the next trial.
+
+```sh
+python3 scripts/trial.py --gap 18 --ceiling 4 --minimum 5 --remaining 1 --stop clear
+```
+
+Set a measurable stop rule and finite trial budget up front. Pass the remaining count including this trial. Use `--stop fired` for a triggered rule, `clear` only with evidence, or `unknown` when uncertain. Use `unknown` for missing measurements.
+
+- `TRIAL` (exit 0) allows one bounded comparison on equivalent workloads and outputs. A partial gain cannot close the goal. Charge the attempt at dispatch, reconcile interrupted work and record the result before reassessing.
+- `MEASURE` (exit 1) requires a bounded measurement or missing decision first. Invalid arguments (exit 2) require correction. Neither permits tuning.
+- `STOP` (exit 1) ends this hypothesis if the budget is spent, the rule fired or the ceiling falls short. Record why and redirect to the next measured contributor. If the gap is zero, verify the outcome independently.
+
+Link the inputs, decision, observed effect, remaining budget and next check in the handoff. Preserve them on reassignment and resume. A successful experiment never substitutes for the outcome check.
+
 ## Resume or migrate
 
 Use the [pinned helpers](runtime.md) throughout a task. After interruption run `show` first. Reconcile active assignments, evidence and external effects before any retry.
