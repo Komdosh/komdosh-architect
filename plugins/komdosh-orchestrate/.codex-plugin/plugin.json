@@ -1,7 +1,7 @@
 {
   "name": "komdosh-orchestrate",
-  "version": "7.0.1",
-  "description": "Coordinate agents through planning, parallel implementation, independent testing and authorized delivery.",
+  "version": "7.1.0",
+  "description": "Delegate a small local fix or coordinate multi-stage work through independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -18,8 +18,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Orchestrate",
-    "shortDescription": "Coordinate implementation and independent acceptance.",
-    "longDescription": "The main chat plans and delegates work, reports verified progress and recovers stalled tasks. A separate tester verifies the final candidate. Pause after an iteration and resume in a fresh chat. Delivery follows your workspace rules and requires authorization.",
+    "shortDescription": "Delegate a fix and independent testing, or assess a release.",
+    "longDescription": "A small local fix uses one implementer and a separate tester. For larger tasks, coordinate parallel work, review and authorized delivery. Preserve the original reports when a release attempt changes.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [
@@ -29,7 +29,7 @@
     ],
     "defaultPrompt": [
       "Use $komdosh-orchestrate:orchestrate to fully autonomously implement the following task.",
-      "Use $komdosh-orchestrate:design to answer one focused design question.",
+      "Use $komdosh-orchestrate:design for a focused trade-off or a single queue sizing calculation.",
       "Use $komdosh-orchestrate:show-progress to check completed stages, blockers and time remaining."
     ],
     "brandColor": "#059669"

@@ -1,5 +1,5 @@
 interface:
   display_name: "Komdosh Developer"
-  short_description: "Fix or review one change and its regression tests."
+  short_description: "Fix or review one change, or plan test reruns."
   brand_color: "#9333EA"
   default_prompt: "Use $komdosh-developer:engineering-standards to review this change and its regression cases."

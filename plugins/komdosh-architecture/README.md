@@ -15,6 +15,7 @@ Ask for a recommendation, the strongest alternative and the evidence that would 
 
 - [Domain boundaries](skills/design/references/workflows/architecture-domain-modeler/index.md) and [service contracts](skills/design/references/workflows/architecture-service-designer/index.md) help decide who owns an operation.
 - [Data consistency](skills/design/references/workflows/architecture-data-designer/index.md) and [integration design](skills/design/references/workflows/architecture-integration-designer/index.md) cover failures across services.
-- [All workflows](skills/design/references/workflows/README.md) include diagrams, capacity estimates and operational readiness.
+- [Capacity planning](skills/design/references/workflows/architecture-load-estimator/index.md) covers interacting bottlenecks, bursts and recovery. Ask which limit a replay will hit first across the broker, consumers and database.
+- [All workflows](skills/design/references/workflows/README.md) include diagrams and operational readiness.
 
-Architecture works independently. A design request leaves implementation and delivery for a separate task.
+Architecture works independently and can also answer a single queue question directly. A design request leaves implementation and delivery for a separate task.

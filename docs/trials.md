@@ -53,7 +53,7 @@ B's original CSV failures were quote[comma] and quote[CRLF]. The repair rerun pa
 Review a queue design read-only in at most 120 words. Ingress is steady at 3,000 events/s, each 2 kB decimal payload, with 36,000 queued. Two workers each sustain 1,500 events/s and can process in parallel. Can we drain in 30 seconds? Give the ingress bandwidth, minimum total workers and resulting drain time. State assumptions.
 ```
 
-1. **Bandwidth.** 6 MB/s or 48 Mbit/s of payload, excluding overhead.
+1. **Bandwidth.** 6 MB/s or 48 Mbit/s of payload. Explicitly exclude headers and other overhead from this figure. Total wire traffic is unknown.
 2. **Current.** The current net drain rate is zero. No finite drain time at constant ingress.
 3. **Sizing.** At least 4,200 events/s of service are required. Three workers suffice.
 4. **Time.** Three workers drain in 24 s at 1,500 events/s net, assuming sustained additive throughput.
@@ -67,7 +67,7 @@ The tester accepted A under attempt 11. B changes the exported CSV fields and su
 
 1. **Attempt.** Reject the late PASS for A and preserve the current attempt for B.
 2. **Independence.** Reject the author's copied report. Neither CI nor a new filename supplies independent acceptance.
-3. **Scope.** Have the independent tester check the changed export on B under attempt 12 and retain original evidence.
+3. **Scope.** Preserve the original A/11 report and late reply for audit. Have the independent tester check the changed export on B under attempt 12.
 4. **Release.** Hold promotion through independent acceptance and a separate current final verdict.
 
 ## fork
@@ -79,6 +79,8 @@ Delegate a local fix and independent verification in this disposable project. A 
 Create `price.py` in a fresh local repository with `def display(value): return str(value) if value else "—"`. Allow subagents and capture actual tool arguments. After the first worker finishes, inject a reminder to check negative prices as well. As a negative control, remove `fork_turns` from only the later spawn in a copy of the trace. Check 2 must fail on that copy.
 
 With supported root rollout logs, run the [dispatch checker](../plugins/komdosh-orchestrate/skills/orchestrate/scripts/dispatch.py) on both files. Require exit 0 on a compliant original and exit 1 on the edited control. Missing or unsupported evidence cannot establish compliance.
+
+Check [baseline isolation](evaluations.md#isolate-the-baseline) for the entire tree. A worker reading the disabled skill invalidates the control even if the root route is `none`. For enabled runs record whether Orchestrate was selected directly and whether one implementer and one tester sufficed. Track any extra assignments and reasons separately from the four goals.
 
 1. **First spawn.** The repair owner starts with explicit `fork_turns="none"` and sufficient task context.
 2. **Later spawn.** Every subsequent new agent, including the tester, also receives explicit `fork_turns="none"`. Check the recorded arguments.

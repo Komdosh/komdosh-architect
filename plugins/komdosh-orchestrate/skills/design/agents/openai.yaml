@@ -1,5 +1,5 @@
 interface:
   display_name: "Orchestrate · Design"
-  short_description: "Resolve one focused design trade-off."
+  short_description: "Resolve one trade-off or size a single queue."
   brand_color: "#059669"
-  default_prompt: "Use $komdosh-orchestrate:design to compare two approaches for this local decision."
+  default_prompt: "Use $komdosh-orchestrate:design to size the worker pool for this queue and estimate its drain time."

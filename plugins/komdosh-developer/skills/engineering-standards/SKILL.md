@@ -1,9 +1,11 @@
 ---
 name: engineering-standards
-description: Implement, test or review one concrete change in a single chat. Use for a bug fix, contract edit, database migration, retry handler or scoped regression check. Leave delegated delivery to Orchestrate.
+description: Plan minimum verification, test reuse or reruns after partial results. Fix, test or review one change in a single chat, including contracts, migrations and retry handlers. Skip delegated fixes with an independent tester and delegated release decisions.
 ---
 
 # Engineering standards
+
+For a short verification plan, answer from the supplied evidence when sufficient. Keep original reports and exits. Match exact case IDs and parameters across attempts. Reuse complete independent passes on proven equivalent inputs, including valid cases from partial runs. Rerun unresolved failures, missing cases and uncertain results. Hold release until coverage is complete and mandatory gates pass on the required revision. Count a gate’s exact case results toward missing coverage.
 
 Follow applicable project instructions. Confirm the outcome, base, working changes and affected callers. Preserve unrelated edits. Use existing tools and the smallest change that satisfies the request. Resolve routine choices from evidence. Ask about consequential ambiguity while continuing unaffected work.
 
@@ -11,7 +13,7 @@ Keep reviews read-only. Review the full initial diff, then changes and their imp
 
 For a retry or migration, trace the identity across tenants, the commit and acknowledgement order, and concurrent replay. Check partial failures and compatibility with data and readers already in use.
 
-Choose only the relevant checks:
+Open a reference only to resolve a remaining question.
 
 | Change | Reference |
 | --- | --- |

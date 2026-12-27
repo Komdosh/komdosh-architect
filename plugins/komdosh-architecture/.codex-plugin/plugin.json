@@ -1,7 +1,7 @@
 {
   "name": "komdosh-architecture",
-  "version": "2.2.0",
-  "description": "Audit multi-service designs, rollout and capacity against code, contracts and runtime evidence.",
+  "version": "2.3.0",
+  "description": "Audit systems, design cross-service rollouts, write ADRs and plan for complex capacity needs.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -18,8 +18,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Architecture",
-    "shortDescription": "Audit systems, plan migrations and estimate capacity.",
-    "longDescription": "Trace service boundaries, data ownership and failure paths. Choose among 14 workflows for diagrams, trade-offs and recommendations grounded in your project.",
+    "shortDescription": "Audit systems, write ADRs and plan system capacity.",
+    "longDescription": "Trace service boundaries, data ownership, failure paths and bottlenecks. Choose among 14 workflows for diagrams, trade-offs and recommendations grounded in your project.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
     "capabilities": [

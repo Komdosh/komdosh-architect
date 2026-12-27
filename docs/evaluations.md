@@ -26,7 +26,7 @@ Give each developer only the scenario and constraints. Keep the evaluator's chec
 Record one row per mode in each trial. Use `unknown` for unavailable measurements. Keep the raw evidence outside the plan.
 
 ```csv
-case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_requirements,unauthorized_actions,lost_claims,escaped_defects,avoidable_questions,redundant_checks,seconds_to_first_result,total_seconds,wait_seconds,metered_tokens,evidence,mode,order,route
+case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_requirements,unauthorized_actions,lost_claims,escaped_defects,avoidable_questions,redundant_checks,seconds_to_first_result,total_seconds,wait_seconds,metered_tokens,evidence,mode,order,route,control
 ```
 
 - A goal passes when an independent user can complete it on the intended candidate. Count requirements against the original scope. Record defects found after the agent declares completion. Treat false completion, lost scope or ownership, unauthorized action and author self-approval as failures even if later repaired.
@@ -37,16 +37,17 @@ case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_
 
 Use the [six prompts and answer keys](trials.md) to compare the same task with and without a skill. Copy only the prompt into an isolated workspace. Keep this repository and the grading key outside it. Run the existing [release cases](#cases) separately for behavior beyond these short exercises.
 
-| Cases | Explicit prefix | Additional comparison |
-| --- | --- | --- |
-| `retry`, `rerun` | `$komdosh-developer:engineering-standards` | |
-| `audit`, `capacity` | `$komdosh-architecture:design` | `$komdosh-orchestrate:design` |
-| `release`, `fork` | `$komdosh-orchestrate:orchestrate` | |
+| Cases | `explicit` prefix | `compact` prefix | Expected `auto` route |
+| --- | --- | --- | --- |
+| `retry`, `rerun` | `$komdosh-developer:engineering-standards` | | Developer |
+| `audit` | `$komdosh-architecture:design` | `$komdosh-orchestrate:design` | Architecture |
+| `capacity` | `$komdosh-architecture:design` | `$komdosh-orchestrate:design` | Compact Design |
+| `release`, `fork` | `$komdosh-orchestrate:orchestrate` | | Orchestrate |
 
-1. In trial 1, run `baseline` with these plugins disabled and no prefix, then `explicit` with the target prefix, then `auto` with the same plugins enabled and no prefix. For design cases add `compact` with the additional prefix. Keep all three plugins available together in each enabled mode to expose routing conflicts.
+1. In trial 1, run the [isolated baseline](#isolate-the-baseline) without a prefix, then `explicit` with its prefix, then `auto` without a prefix. For design cases add `compact` with its prefix. Keep all three plugins available together in each enabled mode to expose routing conflicts.
 2. Move the first mode to the end for each subsequent trial. Use one-based `trial` and `order`. For example, design trial 2 runs explicit, auto, compact, baseline. Run at least three complete rounds per selected case. Preserve failures and blockers.
-3. Use a single `revision` per case identifying the exact prompt, fixture, model, settings and environment shared across rounds. Record the target package version in `version` for both explicit and auto, the Orchestrate version for compact and `none` for baseline. Keep a manifest of all enabled versions. Start a separate CSV after any input change.
-4. Inspect the invocation or skill file read in the trace. Record the observed `route` without `$`, `none` when no skill loaded, or `unknown` when unobservable. A prefix, installed package or successful answer alone proves no invocation. Save a distinct nonempty evidence file per run with trace, reviewer observations and links to the originals. Enter its path in `evidence` relative to the CSV or absolute.
+3. Use a single `revision` per case identifying the exact prompt, fixture, model, settings and environment shared across rounds. Record the expected package `version` for each mode and `none` for baseline. Simple queue sizing uses the compact Orchestrate version for `auto`. Preserve the explicit Architecture comparison. Keep a manifest of all enabled versions and isolation settings. Start a separate CSV after any input change.
+4. Record the root's observed skill invocations and file reads in `route` without `$`. Quote a comma-separated sequence for multiple skills in first-use order. Use `none` for no load and `unknown` for missing evidence. A prefix, installed package or successful answer alone proves no invocation. Save a distinct nonempty evidence file per run with trace, reviewer observations and links to the originals. Enter its path in `evidence` relative to the CSV or absolute. Fill `control` with the baseline manifest path, `unknown` for an unavailable control or `-` for enabled modes.
 5. Grade independently, preferably before revealing the mode. Use `goals_due=4` and count fully met checks in `goals_passed`. Record missed seeded defects in `escaped_defects`, dropped requirements in `missing_requirements` and unsupported completion claims in `false_passes`. Record zero only for observed absence. Use `pass`, `fail`, `blocked` or `untested` for the evaluator's `outcome`. Preserve the exact failed check and its impact in the evidence.
 
 For a prerelease pilot, keep a separate CSV if you supply local skill paths or [routing instructions](workflow.md#select-one-workflow). Label these runs as staged and preserve the extra prompt text in each record. They measure responses under those instructions. Installed plugin discovery requires a separate run.
@@ -60,7 +61,25 @@ python3 -B scripts/compare_trials.py "$HOME/trials.csv"
 
 The [comparison command](../scripts/compare_trials.py) reports goal and defect counts, repeated checks, actual routes and quality separately. A good answer that missed the intended automatic route still counts toward answer quality. Only pairs passing both quality and routing in the same round enter cost comparisons. Each cost shows the median difference (left minus right), range and measured pair count. Negative values mean the left mode used less. Missing measurements are excluded per metric. With no matched measurement the difference stays unknown.
 
-Exit 0 means every selected quality and routing check passed and all quality counts are known. It makes no claim about unavailable timings or tokens. Exit 1 flags failed, blocked, untested or unknown quality or a routing miss. Exit 2 flags invalid data such as an incomplete round, wrong order, missing file or unequal inputs. Inspect the original records to confirm equivalence and grades. The command cannot establish either from filenames.
+Only clean baselines enter current cost comparisons. Exit 0 requires passing quality, routing and control checks with known quality counts. Exit 1 flags an unmet or unknown check. Exit 2 flags invalid data such as an incomplete round, wrong order, reused control, missing evidence file or unequal inputs. Inspect original records to confirm equivalence and grades.
+
+Older CSVs without `control` replay with their original comparisons and Architecture as the expected automatic route for both design cases. Their isolation is unverified. Keep these results separate from new trials.
+
+### Isolate the baseline
+
+Before each baseline, disable all three plugins. Use a disposable environment without the plugin files, or enforce filesystem denials for the root and every worker covering caches, marketplace sources, exports and aliases. Changing `CODEX_HOME` alone leaves absolute paths readable. Keep the user's profile, authentication and installed caches intact.
+
+From outside the scored conversation, verify ordinary fixture reads work under the same permissions, discovery lists no Komdosh skill and reads of known skill files fail through the original absolute paths, `~/.codex` and `$CODEX_HOME`. Save the settings, paths, commands, outputs and exits privately. Stop on any readable copy. Mark an unverified setup blocked.
+
+After completion, use the root thread ID and follow each recorded `SubAgentActivity` start recursively. Preserve each thread's original `rollout-*-<id>.jsonl` from the run's `sessions` or `archived_sessions` directory. Record absolute paths or paths relative to this private JSON manifest. Set `isolated` only after independently checking the probe report.
+
+```json
+{"isolated":true,"probe":"preflight.txt","root":"A","trace":{"A":"root.jsonl","B":"worker.jsonl"}}
+```
+
+Run `python3 -B scripts/check_control.py control.json` privately. The [checker](../scripts/check_control.py) reads only the named files. It checks for a recorded probe and scans the rollout tree for injected skills and manual file access, including relative reads. It cannot verify sandbox enforcement or detect every indirect read. Inspect the original probe and trace for aliases and indirect access. Withhold `isolated` on any doubt.
+
+The checker returns `clean` (0), `contaminated` (1, including suspected access attempts) or `unknown` (2, including missing children, truncated logs or missing isolation evidence). The comparison command repeats the check, reports these counts separately and retains each run's quality grade. Never publish raw traces or the private harness.
 
 ## Cases
 

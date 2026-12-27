@@ -9,6 +9,10 @@ the contract is clear. Have a separate tester export filtered orders
 and check row count, Unicode and quoted fields. Stop before publishing.
 ```
 
+For a [small local fix](skills/orchestrate/SKILL.md#delegate-a-small-local-fix), one implementer reproduces and fixes the issue. A separate tester checks the resulting patch and receives the final assignment in the same thread. That decision stays separate from the test report.
+
+For a release decision from supplied facts alone, describe the candidates, attempts and evidence. Orchestrate gives the decision and next steps without running commands. Keep superseded reports for audit. A copied report or green CI cannot establish independent acceptance of a changed candidate.
+
 ## Moving to 7.0
 
 New plans require a [final assignment and tester receipt](skills/orchestrate/references/todo.md#close-the-plan). Keep an active plan on its original pinned writer and procedure. Review the [upgrade steps](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-7) before replacing any cached release.
@@ -21,7 +25,7 @@ Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob
 
 - Before substantial changes the team checks whether existing features suffice and estimates costs at 10× volume. Acceptance covers material storage, network and SQL costs on comparable inputs.
 - One implementer normally owns diagnosis through a tested candidate. The team groups related errors before rebuilding and shares one observer that reports changes. Expected baseline failures and unexpected errors are recorded separately. Missing measurements stay unknown.
-- The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
+- The main chat plans known changes directly. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve one trade-off or size a single queue without starting an implementation run.
 - The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
 - New assignments explicitly start with fresh context (`fork_turns="none"`) unless essential context cannot transfer safely and sharing history is permitted. Repairs go back to the same specialist when available. One owner shares each expensive result. [Effective inputs](skills/orchestrate/SKILL.md#share-evidence-once) determine which checks to repeat. Required CI stays bound to its candidate.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.

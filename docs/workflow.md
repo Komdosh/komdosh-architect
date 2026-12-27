@@ -4,14 +4,20 @@
 
 ## Select one workflow
 
-Use this routing rule in your user or project instructions when the plugins are installed. Respect an explicit choice and project-specific review rules. Select one entry point for the current goal.
+Copy this rule into your user or project instructions to guide automatic selection.
 
-- One concrete fix, contract edit, migration or read-only code review in a single chat → `$komdosh-developer:engineering-standards`.
-- One focused design decision → `$komdosh-orchestrate:design`.
-- A system audit, cross-service rollout design, ADR or capacity estimate → `$komdosh-architecture:design`.
-- Delegated implementation through verification and authorized delivery → `$komdosh-orchestrate:orchestrate`.
+```md
+Use only skills enabled in this chat. Never search for or load disabled or missing skills from disk.
+Honor explicit choices and dedicated review routes. Otherwise choose one entry point before reading any skill.
+- For delegated implementation with independent testing, even a small local fix, or a delegated release decision, go directly to `$komdosh-orchestrate:orchestrate`. Skip Developer.
+- For a single-chat fix, contract edit, migration, retry review or short plan to reuse results and rerun tests, use `$komdosh-developer:engineering-standards`.
+- For one trade-off or simple queue sizing, use `$komdosh-orchestrate:design`.
+- For a system audit, cross-service rollout design, ADR or complex capacity plan, use `$komdosh-architecture:design`.
+Read the selected skill once if allowed. Never load both designs for one decision.
+For a tabletop release decision, run no commands, dispatch no agents and make no changes. Retain original superseded reports for audit only. Hold release for independent acceptance of the current attempt and a separate final verdict.
+```
 
-Choose by the requested outcome. A design review of a rollout stays read-only. An explicit request to orchestrate a small patch still delegates. If a standalone plugin is absent, use the installed focused design or ordinary engineering workflow within its limits. Do not load both design skills for the same decision.
+Deciding which tests to rerun before a release is a verification plan. Judging whether a delegated tester’s report still counts is an acceptance decision. A rollout design review stays read-only. When only one design skill is enabled, use it within its limits. If no suitable skill is available, follow the project’s ordinary workflow and flag any missing capability.
 
 ## Upgrade to Orchestrate 7
 

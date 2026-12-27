@@ -7,6 +7,12 @@ import csv
 import math
 from pathlib import Path
 from statistics import median
+import sys
+
+if __package__:
+    from .check_control import check_control
+else:
+    from check_control import check_control
 
 
 DEVELOPER = "komdosh-developer:engineering-standards"
@@ -20,7 +26,7 @@ COUNTS = (*FAILURES, "avoidable_questions", "redundant_checks")
 DURATIONS = ("seconds_to_first_result", "total_seconds", "wait_seconds")
 COSTS = (*DURATIONS, "metered_tokens")
 HEADER = ["case", "trial", "version", "revision", "outcome", "goals_passed", "goals_due",
-          *COUNTS, *COSTS, "evidence", "mode", "order", "route"]
+          *COUNTS, *COSTS, "evidence", "mode", "order", "route", "control"]
 
 
 def measure(row, name):
@@ -35,9 +41,12 @@ def measure(row, name):
 def load(file, selected):
     groups = {case: {} for case in selected}
     seen = set()
+    roots = set()
     with file.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
-        if reader.fieldnames != HEADER:
+        if reader.fieldnames == HEADER[:-1]:
+            print("Legacy scorecard: isolation unverified, historical routing rules apply.", file=sys.stderr)
+        elif reader.fieldnames != HEADER:
             raise ValueError("use the scorecard header in docs/evaluations.md")
         for row in reader:
             if None in row or not all(value and value.strip() for value in row.values()):
@@ -60,6 +69,18 @@ def load(file, selected):
             if not info.st_size or identity in seen:
                 raise ValueError(f"{case} {key} empty or reused evidence {evidence}")
             seen.add(identity)
+            if "control" in row:
+                if row["mode"] == "baseline":
+                    control = row["control"]
+                    state, root = ("unknown", None) if control == "unknown" else check_control(file.parent / control)
+                    if root and root in roots:
+                        raise ValueError(f"{case} {key} reused control")
+                    roots.add(root)
+                    if row["route"] != "none" and state != "contaminated":
+                        state = "contaminated" if row["route"] != "unknown" else "unknown"
+                    row["isolation"] = state
+                elif row["control"] != "-":
+                    raise ValueError(f"{case} {key} expected - for enabled mode")
             for name in ("goals_passed", *COUNTS, *COSTS):
                 row[name] = measure(row, name)
             if row["goals_due"] != "4" or (row["goals_passed"] or 0) > 4:
@@ -74,9 +95,12 @@ def load(file, selected):
 
 def summarize(case, rows):
     target = CASES[case]
+    current = "control" in rows.get((1, "baseline"), {})
+    reference = "compact" if current and case == "capacity" else "explicit"
     routes = {"baseline": "none", "explicit": target, "auto": target}
     if target == ARCHITECTURE:
         routes["compact"] = COMPACT
+    routes["auto"] = routes[reference]
     trials = range(1, len(rows) // len(routes) + 1)
     if len(trials) < 3 or rows.keys() != {(n, mode) for n in trials for mode in routes}:
         raise ValueError(f"{case} requires at least three complete rounds of {', '.join(routes)}")
@@ -90,7 +114,7 @@ def summarize(case, rows):
         version = runs[0]["version"]
         if (version == "unknown" or (version == "none") != (mode == "baseline")
                 or any(row["version"] != version for row in runs)
-                or (mode == "auto" and version != rows[1, "explicit"]["version"])):
+                or (mode == "auto" and version != rows[1, reference]["version"])):
             raise ValueError(f"{case} inconsistent {mode} version")
         passed = routed = 0
         for n, row in enumerate(runs, 1):
@@ -102,15 +126,20 @@ def summarize(case, rows):
                   and all(row[name] == 0 for name in FAILURES))
             passed += ok
             routed += row["route"] == expected
-            if ok and row["route"] == expected:
+            isolation = row.get("isolation")
+            if ok and row["route"] == expected and isolation in {None, "clean"}:
                 eligible.add((n, mode))
             else:
                 print(f"    trial {n} {mode} excluded: quality={ok} route={row['route']}"
-                      f" expected={expected} evidence={row['evidence']}")
+                      f" expected={expected} evidence={row['evidence']}"
+                      + (f" isolation={isolation}" if isolation else ""))
         outcomes = Counter(row["outcome"] for row in runs)
         observed = Counter(row["route"] for row in runs)
         print(f"  {mode} pass={passed}/{len(runs)} routed={routed}/{len(runs)} version={version} routes={dict(observed)}"
               f" blocked={outcomes['blocked']} untested={outcomes['untested']}")
+        if current and mode == "baseline":
+            controls = Counter(row["isolation"] for row in runs)
+            print("    isolation " + " ".join(f"{key}={controls[key]}" for key in ("clean", "contaminated", "unknown")))
         totals = []
         for field in ("goals_passed", *COUNTS):
             values = [row[field] for row in runs]

@@ -18,11 +18,11 @@ Each plugin works independently. Pick the one that matches the work you want to 
 
 | Plugin | Use it when… | What you get |
 | --- | --- | --- |
-| [Architecture](plugins/komdosh-architecture) | You’re choosing a design or reviewing an existing system. | A recommendation grounded in your code and contracts, with trade-offs and diagrams where useful. |
-| [Developer](plugins/komdosh-developer) | You’re writing, testing or reviewing a change in one chat. | A patch and focused tests, or review findings if you ask for a review. |
-| [Orchestrate](plugins/komdosh-orchestrate) | You want to delegate a task from planning through independent testing. | A coordinated implementation and a separate tester’s verdict on the final revision. |
+| [Architecture](plugins/komdosh-architecture) | You need a system audit, cross-service rollout design, ADR or complex capacity plan. | A recommendation grounded in your code and contracts, with trade-offs and diagrams where useful. |
+| [Developer](plugins/komdosh-developer) | You’re fixing or reviewing a change in one chat, or deciding which tests to rerun. | A patch and focused tests, review findings or a verification plan that preserves valid results. |
+| [Orchestrate](plugins/komdosh-orchestrate) | You want to delegate a fix with independent testing or assess a delegated release. | A separate tester’s verdict on the final revision, or a read-only decision on the evidence you supply. |
 
-For one local design trade-off use `$komdosh-orchestrate:design`. Choose Architecture for cross-service audits, ADRs and capacity estimates. Use Developer for a single fix or review. Choose Orchestrate for delegated implementation through acceptance. See [automatic selection](docs/workflow.md#select-one-workflow).
+For one trade-off or a simple calculation such as sizing workers for a queue, use `$komdosh-orchestrate:design`. An explicit choice takes precedence. For [automatic selection](docs/workflow.md#select-one-workflow), choose one entry point before reading any skill.
 
 ## Install
 
@@ -86,7 +86,7 @@ The main chat plans the work and delegates independent tasks in parallel. A sepa
 
 During a run, ask `$komdosh-orchestrate:show-progress` for verified results by stage and a time estimate. If the run appears stuck, use `$komdosh-orchestrate:unstuck` to check what is still running and resume safely. Use `$komdosh-orchestrate:pause` to finish the current iteration, deliver authorized changes and [prepare a fresh chat](plugins/komdosh-orchestrate/README.md#control-a-run).
 
-Orchestrate also includes a [compact design skill](plugins/komdosh-orchestrate/skills/design/SKILL.md). Use `$komdosh-orchestrate:design` for a focused design question during planning. The standalone Architecture plugin adds the full set of workflows.
+The [compact design skill](plugins/komdosh-orchestrate/skills/design/SKILL.md) also works on its own. For example, ask `$komdosh-orchestrate:design` how many workers can clear a webhook backlog by a deadline while new events keep arriving.
 
 <details>
 <summary>Try it in this repository with a small, local task</summary>

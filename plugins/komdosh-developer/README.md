@@ -11,6 +11,16 @@ focused tests and leave the patch local.
 
 For a review, point to the diff and ask which callers might break, which tests would catch the problem and what remains unverified. Review requests stay read-only. This skill works without a separate team of agents.
 
+For a short verification plan, supply the original and current revisions, changed inputs, exact test cases and mandatory gates.
+
+```text
+$komdosh-developer:engineering-standards
+Login passed on A. B changes only CSV quoting and preserves all login
+inputs. B failed quote[comma] and quote[CRLF]. The repair rerun passed
+quote[comma] but omitted quote[CRLF]. Each revision needs the full gate.
+Give a read-only plan for what to reuse and what to run on B.
+```
+
 ## Where the standards came from
 
 Adapted from [Komdosh Claude Developer at 411fe47](https://github.com/Komdosh/komdosh-claude-developer/tree/411fe475de610a1bcf060d5ff210a36df388429a), MIT, Copyright 2026 Andrey Tabakov. The repository license applies.

@@ -1,5 +1,5 @@
 interface:
   display_name: "Komdosh Architecture"
-  short_description: "Audit systems, plan migrations and estimate capacity."
+  short_description: "Audit systems, write ADRs and plan system capacity."
   brand_color: "#0284C7"
   default_prompt: "Use $komdosh-architecture:design for a cross-service audit of contracts, rollout order and rollback."

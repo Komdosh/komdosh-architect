@@ -4,6 +4,7 @@
 
 - Define named workload scenarios with normal, peak, burst, growth, degraded, and recovery conditions as relevant.
 - Show formulas, units, ranges, and assumptions for traffic, concurrency, throughput, payload size, storage growth, retention, and background work. Avoid false precision.
+- Separate payload bytes/s from wire traffic. For link sizing account for framing, headers, compression and retries. State unknown overhead and distinguish bytes from bits and decimal from binary units.
 - Estimate mean concurrency from throughput and mean residence time at the same stable boundary. Queue drain time is backlog divided by spare throughput only when service capacity exceeds arrivals.
 - Identify saturation points across compute, memory, pools, queues, databases, caches, storage, networks, and external quotas.
 - Tie scaling units and capacity headroom to observable signals. Recommend an optimization only when a scenario or bottleneck justifies it.
