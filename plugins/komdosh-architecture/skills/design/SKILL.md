@@ -25,3 +25,5 @@ Recommend an option, explain the strongest alternative and state what would chan
 For a system audit, map each finding to the active revision, affected consumers and confidence. Group fixes by shared cause and owner. Keep launch prerequisites and unconfirmed risks separate from observed defects. Retain the evidence for each consumer.
 
 For handoff, name affected work, rollout order, observable acceptance checks and rollback limits. Explain how existing consumers and data survive mixed versions. Track owner approval separately from technical verification.
+
+For a format change, verify every live reader version before switching writers. On rollout and rollback, keep both formats readable until the replay window after the last affected write has closed and all delayed deliveries have cleared.

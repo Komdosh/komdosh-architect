@@ -23,3 +23,5 @@ Open a reference only if needed.
 Compare alternatives against the same safety, correctness and operating constraints. Check state lifetime and [recurring delivery cost](../orchestrate/references/parallel-sessions.md#choose-a-delivery-unit), including cancellation and recovery. Recommend an option, explain the strongest alternative and state what would change the choice. For reviews, give findings with severity, location, impact and a check. Identify unverified claims and decisions requiring an owner.
 
 For handoff, name affected work, rollout order, observable acceptance checks and rollback limits. Explain how existing consumers and data survive mixed versions. Track owner approval separately from technical verification.
+
+For a format change, verify every live reader version before switching writers. On rollout and rollback, keep both formats readable until the replay window after the last affected write has closed and all delayed deliveries have cleared.
