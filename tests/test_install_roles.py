@@ -97,6 +97,14 @@ class InstallerTests(unittest.TestCase):
         self.run_installer("--check")
         self.assertEqual(installed.read_bytes().split(b"\n", 1)[1], source.read_bytes())
 
+    def test_native_roles_match_fallback_instructions(self):
+        self.run_installer()
+        for source in self.sources.glob("*.toml"):
+            with self.subTest(role=source.name):
+                installed = tomllib.loads((self.targets / source.name).read_text(encoding="utf-8"))
+                packaged = tomllib.loads(source.read_text(encoding="utf-8"))
+                self.assertEqual(installed["developer_instructions"], packaged["developer_instructions"])
+
     def test_existing_role_names_follow_current_roles_on_upgrade(self):
         self.run_installer()
         aliases = {"komdosh-qa": "komdosh-tester", "komdosh-delivery": "komdosh-deployer"}

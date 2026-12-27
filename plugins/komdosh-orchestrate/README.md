@@ -15,6 +15,8 @@ Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob
 
 ## What happens during a run
 
+- Before substantial changes the team checks whether existing features suffice and estimates costs at 10× volume. Acceptance covers material storage, network and SQL costs on comparable inputs.
+- One implementer normally owns diagnosis through a tested candidate. The team groups related errors before rebuilding and shares one observer that reports changes. Expected baseline failures and unexpected errors are recorded separately. Missing measurements stay unknown.
 - The main chat can plan a known change directly and handle a trivial edit itself. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve a design question without starting an implementation run.
 - The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
 - New assignments explicitly start with fresh context (`fork_turns="none"`) unless essential context cannot transfer safely and sharing history is permitted. Repairs go back to the same specialist when available. One owner shares each expensive result. [Effective inputs](skills/orchestrate/SKILL.md#share-evidence-once) determine which checks to repeat. Required CI stays bound to its candidate.
