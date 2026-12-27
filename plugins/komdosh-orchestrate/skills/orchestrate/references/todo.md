@@ -40,9 +40,11 @@ Link the inputs, decision, observed effect, remaining budget and next check in t
 
 Use the [pinned helpers](runtime.md) throughout a task. After interruption run `show` first. Reconcile active assignments, evidence and external effects before any retry.
 
-Version 6 stores one checksummed table with current assignments and optional acceptance evidence. It writes no command log or sidecar. For pre-6 plans, `show` and `check` validate the checksum or replay historical commands as data and compare the table. Both flag any old verdict as unconfirmed. Progress is capped at 99% and `check` fails.
+Version 7 stores a checksummed table, the current final assignment and the accepted receipt's path and SHA-256 digest in the managed section. The tester writes the receipt separately. The writer keeps no command history.
 
-Keep active plans with their original helpers. Only for an explicitly authorized upgrade of an inactive Python plan, stop older writers and review the old verdict and evidence. Run `python3 "$helpers/todo.py" "$FILE" migrate` separately. No other write is allowed first. Migration replaces only the managed section, drops command history and the unconfirmed verdict, keeps item evidence and returns active work to ready. Reopen stale passes, issue fresh assignments for outstanding work and require a new final verdict. Older helpers cannot read version 6.
+Keep active plans with their original helpers and commands. The v7 Python writer reads v6 plans with their original acceptance rules. A recorded v6 PASS carries no v7 receipt guarantee. For pre-6 plans, `show` and `check` validate the checksum or replay historical commands as data and compare the table. Both flag any old verdict as unconfirmed. Progress is capped at 99% and `check` fails.
+
+Only for an explicitly authorized upgrade of an inactive earlier Python plan, stop older writers, make a private backup and review the old verdict and evidence. Run `python3 "$helpers/todo.py" "$FILE" migrate` separately. No other write is allowed first. Migration replaces only the managed section, drops command history and the previous verdict, keeps item evidence and returns active work to ready. Reopen stale passes, issue fresh assignments for outstanding work and require a new final verdict. Older helpers cannot read v7.
 
 ## Plan and assign
 
@@ -63,7 +65,7 @@ Show the user a compact checklist with IDs, checks, current progress and the fil
 
 Writes print progress, changed IDs, newly unblocked items and stale results or assignments. Each start still active at the end of the batch prints `attempt ID TOKEN`. Send that ID and token with the assignment. Match the returned pair, inputs and evidence before verifying. Never substitute a newer token for a late reply. If a relevant input changes or its impact is uncertain, reopen the affected item before restarting, even for the same owner. Reconcile invalidated dependents against [surviving evidence](verification.md) before scheduling any repeat.
 
-The table reserves `-` for missing owners and evidence. Supply a named owner for `start` and an evidence reference for `verify` and `finish`. After migration, reopen any verified item with `-` as evidence and verify it with a current report before finishing. A lone dash remains a valid item ID.
+The table reserves `-` for missing owners and evidence. Supply a named owner for `start` and an evidence reference for `verify`. After migration, reopen any verified item with `-` as evidence and verify it with a current report before final assignment. A lone dash remains a valid item ID.
 
 | Command after FILE | Effect |
 | --- | --- |
@@ -75,24 +77,45 @@ The table reserves `-` for missing owners and evidence. Supply a named owner for
 | `block ID REASON`, `reopen ID REASON` | Keep blocked work in scope. Reopen stale passes and invalidate dependent results. |
 | `retire ID REASON` | Keep the retired status. Add successors first, redirect dependencies and name successors in the reason. |
 | `show` | Read the full plan, including active tokens. Resolve manual edits before continuing. |
-| `finish PASS EVIDENCE`, then `check` | Link the independent acceptance report for the final candidate. Only explicit PASS with separate evidence and all live items verified can finish. Changes to scope, dependencies, assignments or results clear the verdict. |
+| `start-final TESTER CANDIDATE STAGE` | Assign independent acceptance after all live items pass. Every call replaces the previous assignment and verdict with a fresh `attempt FINAL TOKEN`. |
+| `finish PASS FILE`, then `check` | Validate the separate [tester receipt](#close-the-plan). Changes to scope, dependencies, assignments or results clear final acceptance and the pending assignment. |
 
 Quote each multiword argument. Batch accepts one shell-quoted command per line and saves all or none. Use separate calls for a new assignment and its verification. Keep the managed section intact. The checksum detects accidental edits. The percentage uses verified weight over current non-retired weight, rounded and capped at 99 until finish. Counts are unweighted. For failed, pending or blocked acceptance, reopen or block affected work. The root must verify scope, evidence and authority separately.
 
 ## Close the plan
 
-Use the scenario report for T3. For final acceptance obtain a separate independent tester verdict covering the full request, candidate identity and observed results by criterion. Open it and verify the evidence against the current candidate. A different filename, copied report or helper percentage cannot establish acceptance.
+Keep T3's scenario report as item evidence. Once every live item passes, identify the independent tester, exact candidate and last required stage. Use the tester's actual thread ID where available. A tester who verified T3 may also perform final acceptance. The root and implementation authors cannot.
 
-The Python writer resolves local references relative to the plan directory. It compares paths and existing file identities, including symlinks and hard links. URI references are opaque. Use plain paths for local files. The helper does not read reports or authenticate authors. A reused reference leaves acceptance unconfirmed on `show` and fails `check`. The next successful write clears that invalid verdict even when the priority stays the same. Keep the original plan and replace the verdict through `finish` after independent acceptance.
+```sh
+python3 "$helpers/todo.py" "$FILE" start-final "$TESTER" "$CANDIDATE" "$STAGE"
+```
 
-Run each command only after its predecessor succeeds. For example, with the tester's final report in `acceptance.md` alongside the plan, run in a subshell
+Send the tester the exact assignment and the 32-character token printed by this command. Resume with `show` to recover the assignment. An ordinary item named FINAL has its own token. Use only the token from `start-final` for the whole task.
+
+Ask the tester to check the full request against the candidate, write a separate UTF-8 JSON file on PASS and return the same JSON as their final answer. Require exactly these seven unique string fields. Replace the sample identities, token and evidence with real values.
+
+```json
+{
+  "verdict": "PASS",
+  "scope": "whole-task",
+  "tester": "tester-thread-id",
+  "attempt": "0123456789abcdef0123456789abcdef",
+  "candidate": "revision-or-artifact-digest",
+  "stage": "local",
+  "evidence": "T1 returned IDs 1 and 3. T2 sent the selected status. T3 downloaded two rows and preserved quotes. See api.log and download.csv."
+}
+```
+
+Use a regular local file of at most 1 MiB. Give an absolute path or a path relative to the plan directory. Avoid URIs, `..`, symlinks and hard links. Never reuse or copy an item report. Blank fields and a lone dash are invalid. [Verify the tester reply](dispatch.md#verify-the-tester-reply) against the file, inspect observations by criterion and check the candidate and stage. A file cannot authenticate its author.
+
+With the verified receipt in `acceptance.json` alongside the plan, run the commands in order.
 
 ```sh
 (
-  python3 "$helpers/todo.py" "$FILE" finish PASS acceptance.md || exit "$?"
+  python3 "$helpers/todo.py" "$FILE" finish PASS acceptance.json || exit "$?"
   python3 "$helpers/todo.py" "$FILE" check || exit "$?"
   printf '%s\n' 'Closure checks passed'
 )
 ```
 
-Keep both results and the failing exit on error. Only record completion or release the task as complete on success. After interruption inspect the plan and the current evidence before resuming.
+Keep both results and the failing exit on error. Only record completion or release the task as complete on success. `show` and `check` recheck the file and digest. Missing or changed evidence caps progress at 99% and fails `check`. A successful write clears invalid acceptance. The same unchanged receipt can be submitted again. Use `start-final` for a replacement and reject late replies.

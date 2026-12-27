@@ -1,6 +1,6 @@
 ---
 name: engineering-standards
-description: Implement, test or review a concrete change in one chat. Check callers, contracts, persistent state, async processing and release evidence as relevant. For stack selection or team delegation use another workflow.
+description: Implement, test or review one concrete change in a single chat. Use for a bug fix, contract edit, database migration, retry handler or scoped regression check. Leave delegated delivery to Orchestrate.
 ---
 
 # Engineering standards
@@ -8,6 +8,8 @@ description: Implement, test or review a concrete change in one chat. Check call
 Follow applicable project instructions. Confirm the outcome, base, working changes and affected callers. Preserve unrelated edits. Use existing tools and the smallest change that satisfies the request. Resolve routine choices from evidence. Ask about consequential ambiguity while continuing unaffected work.
 
 Keep reviews read-only. Review the full initial diff, then changes and their impact on earlier conclusions. Report severity, location, trigger, impact and evidence, or scope and gaps if clean. For fixes, reproduce on the affected revision and repeat the same check after repair where possible.
+
+For a retry or migration, trace the identity across tenants, the commit and acknowledgement order, and concurrent replay. Check partial failures and compatibility with data and readers already in use.
 
 Choose only the relevant checks:
 

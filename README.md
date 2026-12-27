@@ -22,6 +22,8 @@ Each plugin works independently. Pick the one that matches the work you want to 
 | [Developer](plugins/komdosh-developer) | You’re writing, testing or reviewing a change in one chat. | A patch and focused tests, or review findings if you ask for a review. |
 | [Orchestrate](plugins/komdosh-orchestrate) | You want to delegate a task from planning through independent testing. | A coordinated implementation and a separate tester’s verdict on the final revision. |
 
+For one local design trade-off use `$komdosh-orchestrate:design`. Choose Architecture for cross-service audits, ADRs and capacity estimates. Use Developer for a single fix or review. Choose Orchestrate for delegated implementation through acceptance. See [automatic selection](docs/workflow.md#select-one-workflow).
+
 ## Install
 
 Add the marketplace once with the Codex CLI.
@@ -40,7 +42,7 @@ Choose one or more plugins. Run the corresponding commands, then open a fresh ch
 
 Check installed versions with `codex plugin list --marketplace komdosh-architect --json`. Use the full names below to distinguish the two design skills. [Troubleshooting](docs/workflow.md#troubleshooting) covers missing commands and stale roles.
 
-The marketplace and GitHub repository are both named `komdosh-architect`. Using a previous version of the [design skill](docs/workflow.md#upgrade-the-design-skill) or upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. Upgrading from [Orchestrate 5.0](docs/workflow.md#upgrade-from-orchestrate-50)? Reconcile legacy checkout keys first. Moving to [Orchestrate 6.0](docs/workflow.md#upgrade-to-orchestrate-60)? Preserve active helpers and migrate older plans explicitly. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use. Refresh any installed native roles and start a fresh chat.
+The marketplace and GitHub repository are both named `komdosh-architect`. Using a previous version of the [design skill](docs/workflow.md#upgrade-the-design-skill) or upgrading Orchestrate from [3.x](docs/workflow.md#upgrade-from-3x) or [2.x](docs/workflow.md#upgrade-from-2x)? Update your prompts and workspace rules as well. Upgrading from [Orchestrate 5.0](docs/workflow.md#upgrade-from-orchestrate-50)? Reconcile legacy checkout keys first. Moving to [Orchestrate 6.0](docs/workflow.md#upgrade-to-orchestrate-60)? Preserve active helpers and migrate older plans explicitly. Before [upgrading to Orchestrate 7](docs/workflow.md#upgrade-to-orchestrate-7), preserve cached versions and the original writers for active tasks. For routine updates, run `codex plugin marketplace upgrade komdosh-architect` and repeat the install command for each plugin you use. Refresh any installed native roles and start a fresh chat.
 
 ## One bug, three ways to tackle it
 

@@ -15,7 +15,8 @@
 - Confirm the implementation or document revision being reviewed and its comparison base when a diff is involved.
 - Review actual code and configuration for boundaries, ownership, data flow, coupling, consistency, failures, security, performance, operability, and migration behavior. Comments, docstrings, tickets, and PR prose are context, not proof of behavior.
 - Report only concrete findings with severity, source location, triggering condition, and impact. Do not add filler or hypothetical concerns without a plausible path from the evidence.
-- Distinguish defects in implementation, drift from a decision, missing decisions, and optional improvements.
+- Separate observed defects, decision drift, plausible risks and features awaiting activation. Confirm the deployed revision, active callers and coverage of sampled observations. Silence in partial logs cannot rule out a defect.
+- Before turning a review into work items, group shared fixes by owner and keep checks for each consumer. Keep unconfirmed risks and activation prerequisites separate from current incidents. Preserve these distinctions when assigning priority and timing.
 - When the request is review-only, do not edit the artifact. For requested changes to a design artifact, verify the revision against the cited constraints.
 
 A compact decision brief normally needs context, the decision or observed state, alternatives that actually matter, consequences, status, owners, and revisit triggers—not a fixed template for every case.

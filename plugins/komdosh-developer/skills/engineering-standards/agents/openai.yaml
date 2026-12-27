@@ -1,5 +1,5 @@
 interface:
   display_name: "Komdosh Developer"
-  short_description: "Apply engineering standards to code, tests and reviews."
+  short_description: "Fix or review one change and its regression tests."
   brand_color: "#9333EA"
-  default_prompt: "Use $komdosh-developer:engineering-standards to apply the relevant engineering checks to my task."
+  default_prompt: "Use $komdosh-developer:engineering-standards to review this change and its regression cases."

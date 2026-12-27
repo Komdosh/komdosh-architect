@@ -1,6 +1,6 @@
 ---
 name: design
-description: Design or review systems, ADRs, diagrams and production readiness. Use the detailed workflows for requirements, boundaries, integration, capacity and risk.
+description: Audit multiple services, review a system rollout, write an ADR or estimate capacity using detailed workflows. Choose this for cross-service ownership, compatibility and risk.
 ---
 
 # Architecture decisions
@@ -21,5 +21,7 @@ Open a reference only if needed. For depth, choose a [workflow](references/workf
 | Which interactions should a diagram explain? | [Diagrams](references/diagrams.md) |
 
 Recommend an option, explain the strongest alternative and state what would change the choice. For reviews, give findings with severity, location, impact and a check. Identify unverified claims and decisions requiring an owner.
+
+For a system audit, map each finding to the active revision, affected consumers and confidence. Group fixes by shared cause and owner. Keep launch prerequisites and unconfirmed risks separate from observed defects. Retain the evidence for each consumer.
 
 For handoff, name affected work, rollout order, observable acceptance checks and rollback limits. Explain how existing consumers and data survive mixed versions. Track owner approval separately from technical verification.

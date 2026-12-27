@@ -1,11 +1,13 @@
 """Maintain one root-owned Markdown checklist. See references/todo.md."""
 import argparse
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import shlex
+import stat
 import sys
 import tempfile
 
@@ -13,8 +15,13 @@ import tempfile
 START = "<!-- komdosh-todo -->"
 END = "<!-- /komdosh-todo -->"
 HISTORY = "\n### TODO history\n\n"
-TITLE = "## TODO (v6)"
+TITLES = {"v6": "## TODO (v6)", "v7": "## TODO (v7)"}
+FINAL = "\n\nFinal: "
 PASS = "\n\nVerdict: PASS\nEvidence: "
+DIGEST = "\nSHA256: "
+MAX_REPORT = 1024 * 1024
+NON_TESTERS = {"root", "author", "implementer", "self", "komdosh-implementer",
+               "komdosh-backend-implementer", "main", "-"}
 
 
 @dataclass
@@ -30,6 +37,13 @@ class Item:
     attempt: str = "-"
 
 
+@dataclass(frozen=True)
+class Final:
+    assignment: dict = field(default_factory=dict)
+    file: str = ""
+    digest: str = ""
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -41,15 +55,23 @@ def apply(items, command, verdict, *, history=False):
                 "\r" not in x and "<!--" not in x for x in command), "Invalid field")
     if not history and action in ("start", "verify", "finish") and args:
         require(args[-1].strip() != "-", "Missing owner" if action == "start" else "Missing evidence")
-    if action == "finish":
-        require(all_done(items), "Finish requires complete work")
+    if action in ("start-final", "finish"):
+        require(all_done(items), "Final acceptance requires complete work")
         if history:
-            require(not args, "Expected legacy verdict")
-            return key
-        require(key == "PASS" and len(args) == 1, "Expected finish PASS EVIDENCE")
+            require(action == "finish" and not args, "Expected legacy verdict")
+            return Final(file=key)
         missing = [k for k, item in items.items() if item.state == "verified" and item.note.strip() == "-"]
         require(not missing, "Reopen items with missing evidence: " + ", ".join(missing))
-        return args[0]
+        if action == "start-final":
+            require(len(args) == 2 and all(x.strip() != "-" for x in args),
+                    "Expected start-final TESTER CANDIDATE STAGE")
+            require(key.strip().casefold() not in NON_TESTERS, "Assign an independent tester")
+            return Final(dict(tester=key, candidate=args[0], stage=args[1], attempt=os.urandom(16).hex()))
+        require(key == "PASS" and len(args) == 1, "Expected finish PASS FILE")
+        reference = args[0].strip()
+        require(verdict.assignment and (not verdict.file or verdict.file == reference),
+                "Run start-final before accepting a new report")
+        return replace(verdict, file=reference)
     if action == "add":
         result, check, weight, *after = args
         require(re.fullmatch(r"[A-Za-z0-9._-]+", key) and key not in items, "Invalid or reused ID")
@@ -115,7 +137,7 @@ def apply(items, command, verdict, *, history=False):
                     current.note = f"Recheck after change to {key}"
             stale.extend(k for k, i in items.items() if changed in i.after and
                          i.state in ("verified", "active"))
-    return ""
+    return Final()
 
 
 def all_done(items):
@@ -140,6 +162,39 @@ def reused_evidence(directory, items, verdict):
                  and evidence_id(directory, item.note) == final), None)
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    require(len(fields) == len(pairs), "Duplicate report field")
+    return fields
+
+
+def validate_final(directory, items, verdict):
+    duplicate = reused_evidence(directory, items, verdict.file)
+    require(not duplicate, f"Use separate final evidence. Already used by {duplicate}")
+    if not verdict.assignment:  # Existing v6 PASS predates final assignments.
+        return verdict
+    path = directory.resolve() / verdict.file
+    require(":" not in verdict.file.partition("/")[0] and ".." not in path.parts
+            and Path(os.path.realpath(path)) == path, "Use a plain local path without links or '..'")
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Use a regular file without hard links")
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        require(os.path.samestat(info, os.fstat(stream.fileno())), "Report replaced while opening")
+        raw = stream.read(MAX_REPORT + 1)
+    require(len(raw) <= MAX_REPORT, "Final report exceeds 1 MiB")
+    digest = hashlib.sha256(raw).hexdigest()
+    require(not verdict.digest or digest == verdict.digest, "Final report changed")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+    require(isinstance(data, dict), "Expected a JSON report object")
+    evidence = data.pop("evidence", None)
+    require(isinstance(evidence, str) and evidence.strip().encode("utf-8") not in (b"", b"-"),
+            "Missing final evidence")
+    require(data == dict(verdict.assignment, verdict="PASS", scope="whole-task"),
+            "Expected whole-task PASS for the current final assignment")
+    return replace(verdict, digest=digest)
+
+
 def escape(value):
     return value.replace("&", "&amp;").replace("|", "&#124;")
 
@@ -155,16 +210,16 @@ def progress(items, verdict):
     done = [i for i in live if i.state == "verified"]
     total = sum(i.weight for i in live)
     percent = round(100 * sum(i.weight for i in done) / total) if total else 0
-    if not verdict or not all_done(items):
+    if not verdict.file or not all_done(items):
         percent = min(percent, 99)
     return f"{percent}% · {len(done)}/{len(live)} verified"
 
 
-def render(items, verdict, layout="v6"):
+def render(items, verdict, layout="v7"):
     header = "| ID | Priority | Status | Result | Check | Weight | After | Owner | Evidence or reason |"
-    if layout == "v6":
+    if layout in TITLES:
         header += " Attempt |"
-    rows = [START, TITLE if layout == "v6" else "## TODO", "", f"**{progress(items, verdict)}**", "",
+    rows = [START, TITLES.get(layout, "## TODO"), "", f"**{progress(items, verdict)}**", "",
             header, "|---" * (header.count("|") - 1) + "|"]
     for key, i in sorted(items.items(), key=lambda pair: pair[1].priority):
         fields = [key, i.priority, status(items, i), i.result, i.check, str(i.weight),
@@ -175,12 +230,16 @@ def render(items, verdict, layout="v6"):
             cells = [escape(x) for x in fields]
             if i.after == ("-",):
                 cells[6] = "&#45;"
-            if layout == "v6":
+            if layout in TITLES:
                 cells.append(i.attempt)
         rows.append("| " + " | ".join(cells) + " |")
     table = "\n".join(rows)
-    if verdict and all_done(items) and layout != "history":
-        table += (PASS if layout == "v6" else "\n\nVerdict: ") + verdict
+    if verdict.assignment:
+        table += FINAL + json.dumps(verdict.assignment, ensure_ascii=False)
+    if verdict.file and all_done(items) and layout != "history":
+        table += (PASS if layout in TITLES else "\n\nVerdict: ") + verdict.file
+        if verdict.digest:
+            table += DIGEST + verdict.digest
     return table
 
 
@@ -191,7 +250,7 @@ def snapshot(table):
 
 def load(section):
     items = {}
-    verdict = ""
+    verdict = Final()
     if HISTORY in section:
         layout = "history"
         table, history = section.split(HISTORY, 1)
@@ -201,17 +260,32 @@ def load(section):
     else:
         table = section.rsplit("\n<!-- sha256 ", 1)[0]
         require(snapshot(table) == section + END, "Edited TODO. Reconcile manually")
-        layout = "v6" if table.startswith(START + "\n" + TITLE + "\n") else "v5"
-        body, _, verdict = table.partition(PASS if layout == "v6" else "\n\nVerdict: ")
-        require(not verdict or verdict.strip(), "Missing final evidence")
+        layout = next((version for version, title in TITLES.items()
+                       if table.startswith(f"{START}\n{title}\n")), "v5")
+        body, _, reference = table.partition(PASS if layout in TITLES else "\n\nVerdict: ")
+        if layout == "v7":
+            body, _, assignment = body.partition(FINAL)
+            reference, _, digest = reference.partition(DIGEST)
+            require(not reference or (assignment and re.fullmatch(r"[a-f0-9]{64}", digest)),
+                    "Missing final assignment or digest")
+            if assignment:
+                data = json.loads(assignment, object_pairs_hook=unique_fields)
+                require(isinstance(data, dict) and set(data) == {"tester", "candidate", "stage", "attempt"}
+                        and all(isinstance(x, str) and x.strip() not in ("", "-") for x in data.values())
+                        and data["tester"].strip().casefold() not in NON_TESTERS
+                        and re.fullmatch(r"[0-9a-f]{32}", data["attempt"]), "Invalid final assignment")
+                verdict = Final(data, reference, digest)
+        else:
+            verdict = Final(file=reference)
+        require(not reference or reference.strip(), "Missing final evidence")
         for row in body.split("\n"):
             if not row.startswith("| ") or row.startswith("| ID | Priority |"):
                 continue
             fields = [x.replace("&#124;", "|").replace("&amp;", "&")
                       for x in row[2:-2].split(" | ")]
-            attempt = fields.pop() if layout == "v6" else "-"
+            attempt = fields.pop() if layout in TITLES else "-"
             key, priority, state, result, check, weight, deps, owner, note = fields
-            if layout == "v6":
+            if layout in TITLES:
                 require(re.fullmatch(r"[a-f0-9]{32}", attempt) if state == "active" else attempt == "-",
                         "Invalid attempt")
             after = () if deps == "-" else tuple(deps.replace("&#45;", "-").split(", "))
@@ -219,7 +293,7 @@ def load(section):
                               "ready" if state == "waiting" else state, owner, note, priority, attempt)
         expected = render(items, verdict, layout)
     require(items and table == expected, "Edited TODO. Reconcile manually")
-    return items, verdict, layout != "v6"
+    return items, verdict, layout
 
 
 def report(previous, items, started):
@@ -246,47 +320,52 @@ def run(path, command):
     require(not path.is_symlink() and (not path.exists() or path.is_file()), "Use a regular file")
     original = path.read_bytes().decode() if path.exists() else ""
     items = {}
-    verdict = ""
-    legacy = False
+    verdict = Final()
+    layout = "v7"
     if START in original or END in original:
         require(original.count(START) == original.count(END) == 1, "Invalid TODO markers")
         before, tail = original.split(START)
         block, suffix = tail.split(END)
-        items, verdict, legacy = load(START + block)
+        items, verdict, layout = load(START + block)
     else:
         before, suffix = original + ("\n\n" if original else ""), "\n"
-    if not legacy and verdict and (duplicate := reused_evidence(path.parent, items, verdict)):
-        print(f"Unconfirmed verdict. Final evidence reused from {duplicate}: {verdict}")
-        verdict = ""
+    if layout in TITLES and verdict.file:
+        try:
+            validate_final(path.parent, items, verdict)
+        except (ValueError, OSError, RecursionError) as error:
+            print(f"Unconfirmed verdict. {error}")
+            verdict = Final()
     if command in (["show"], ["check"]):
         require(items, "No TODO found")
-        if legacy:
+        if layout not in TITLES:
             print("Pre-v6 TODO. Use migrate before writing and reconfirm acceptance.")
-            if verdict:
-                print("Unconfirmed legacy verdict:", verdict)
-            verdict = ""
-        print(render(items, verdict, "v5" if legacy else "v6"))
+            if verdict.file:
+                print("Unconfirmed legacy verdict:", verdict.file)
+            verdict = Final()
+        print(render(items, verdict, layout if layout in TITLES else "v5"))
         if command == ["check"]:
-            require(verdict and all_done(items), "Incomplete TODO")
+            require(verdict.file and all_done(items), "Incomplete TODO")
         return
 
     previous = {key: replace(item) for key, item in items.items()}
     started = {}
-    if legacy:
-        require(command == ["migrate"], "Pre-v6 TODO. Run migrate separately before writing")
+    started_final = False
+    if layout != "v7":
+        require(command == ["migrate"], "Pre-v7 TODO. Run migrate separately before writing")
         for item in items.values():
             if item.state == "active":
-                item.state = "ready"
-        verdict = ""
+                item.state, item.attempt = "ready", "-"
+        verdict = Final()
     elif command != ["migrate"]:
         commands = [command] if command != ["batch"] else [
             shlex.split(line) for line in sys.stdin if line.strip()]
         require(commands, "Empty batch")
         for entry in commands:
             verdict = apply(items, entry, verdict)
-            if entry[0] == "finish":
-                duplicate = reused_evidence(path.parent, items, verdict)
-                require(not duplicate, f"Use separate final evidence. Already used by {duplicate}")
+            if entry[0] == "finish" and not verdict.digest:
+                verdict = validate_final(path.parent, items, verdict)
+            if entry[0] == "start-final":
+                started_final = True
             if entry[0] == "start":
                 started[entry[1]] = None
     require(items, "No TODO found")
@@ -302,9 +381,11 @@ def run(path, command):
         finally:
             Path(tmp.name).unlink(missing_ok=True)
     print(progress(items, verdict))
-    if legacy:
+    if layout != "v7":
         print("Migrated. Restart active assignments and reconfirm final acceptance.")
     report(previous, items, started)
+    if started_final and verdict.assignment:
+        print("attempt FINAL", verdict.assignment["attempt"])
 
 
 if __name__ == "__main__":
@@ -314,5 +395,5 @@ if __name__ == "__main__":
     options = parser.parse_args()
     try:
         run(options.file, options.command)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, RecursionError) as error:
         parser.error(str(error))

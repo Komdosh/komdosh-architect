@@ -1,5 +1,5 @@
 interface:
   display_name: "Komdosh Orchestrate"
-  short_description: "Coordinate implementation and independent testing."
+  short_description: "Coordinate implementation and independent acceptance."
   brand_color: "#059669"
   default_prompt: "Use $komdosh-orchestrate:orchestrate to fully autonomously implement my task."

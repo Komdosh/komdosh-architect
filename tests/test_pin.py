@@ -27,6 +27,7 @@ class PinTests(unittest.TestCase):
             (cache / "todo.py").write_text("different")
             self.assertNotEqual(subprocess.run(pin, capture_output=True).returncode, 0)
             shutil.rmtree(cache)
+            self.assertEqual((pinned / "dispatch.py").read_bytes(), (SCRIPTS / "dispatch.py").read_bytes())
             self.assertIn("result", subprocess.check_output([*todo, "show"], text=True))
             self.assertIn("task:a", subprocess.check_output([*claims, "status"], text=True))
             subprocess.check_output([*claims, "release", "task:a"])

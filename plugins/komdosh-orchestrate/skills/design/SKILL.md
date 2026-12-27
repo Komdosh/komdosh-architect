@@ -1,6 +1,6 @@
 ---
 name: design
-description: Resolve a focused architecture question independently or during orchestration planning. Compare boundaries, contracts, reliability and rollout options.
+description: Resolve one bounded design decision or local trade-off, including during planning. For a system audit, ADR or capacity study prefer the full Architecture plugin when available.
 ---
 
 # Architecture decisions

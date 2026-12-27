@@ -1,7 +1,7 @@
 {
   "name": "komdosh-developer",
-  "version": "1.2.0",
-  "description": "Apply engineering standards while implementing, testing and reviewing code in one Codex chat.",
+  "version": "1.3.0",
+  "description": "Implement or review one change, including contract, migration and retry behavior, in a single chat.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -17,7 +17,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Developer",
-    "shortDescription": "Build, test and review changes in your stack.",
+    "shortDescription": "Fix or review one change and its regression tests.",
     "longDescription": "Follow project conventions to implement a change, test failure cases or review a diff. Check affected callers, contracts, migrations and release risks as needed.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",

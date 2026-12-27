@@ -1,7 +1,7 @@
 {
   "name": "komdosh-architecture",
-  "version": "2.1.0",
-  "description": "Design systems and review architecture decisions against code and contracts.",
+  "version": "2.2.0",
+  "description": "Audit multi-service designs, rollout and capacity against code, contracts and runtime evidence.",
   "author": {
     "name": "Architecture Tools"
   },
@@ -18,7 +18,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Komdosh Architecture",
-    "shortDescription": "Compare designs and document architecture decisions.",
+    "shortDescription": "Audit systems, plan migrations and estimate capacity.",
     "longDescription": "Trace service boundaries, data ownership and failure paths. Choose among 14 workflows for diagrams, trade-offs and recommendations grounded in your project.",
     "developerName": "Architecture Tools",
     "category": "Developer Tools",
@@ -27,7 +27,7 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "Use $komdosh-architecture:design to compare two designs for this system and recommend one.",
+      "Use $komdosh-architecture:design for a cross-service audit of contracts, rollout order and rollback.",
       "Use $komdosh-architecture:design to check our implementation against the agreed design. Keep it read-only."
     ],
     "brandColor": "#0284C7"

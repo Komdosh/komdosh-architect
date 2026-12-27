@@ -2,6 +2,21 @@
 
 [Architecture](../plugins/komdosh-architecture) and [Developer](../plugins/komdosh-developer) work in a single chat. This guide covers [Orchestrate](../plugins/komdosh-orchestrate), which delegates work to agents.
 
+## Select one workflow
+
+Use this routing rule in your user or project instructions when the plugins are installed. Respect an explicit choice and project-specific review rules. Select one entry point for the current goal.
+
+- One concrete fix, contract edit, migration or read-only code review in a single chat → `$komdosh-developer:engineering-standards`.
+- One focused design decision → `$komdosh-orchestrate:design`.
+- A system audit, cross-service rollout design, ADR or capacity estimate → `$komdosh-architecture:design`.
+- Delegated implementation through verification and authorized delivery → `$komdosh-orchestrate:orchestrate`.
+
+Choose by the requested outcome. A design review of a rollout stays read-only. An explicit request to orchestrate a small patch still delegates. If a standalone plugin is absent, use the installed focused design or ordinary engineering workflow within its limits. Do not load both design skills for the same decision.
+
+## Upgrade to Orchestrate 7
+
+Keep active tasks on their original release, plan writer, role instructions and claims client. Preserve older cached releases before upgrading. New plans use [a separate final assignment](../plugins/komdosh-orchestrate/skills/orchestrate/references/todo.md#close-the-plan). For native Markdown sessions use Agent Tools 0.5.0 or a compatible writer. Refresh roles after installation. Keep old commands and verdict formats for earlier tasks.
+
 ## Optional agent roles
 
 The plugin packages the role instructions with the skill. It can delegate through built-in agents immediately. To expose the named agent types to other workflows in a trusted project, run the bundled installer from the installed plugin directory (in a source checkout, first run `cd plugins/komdosh-orchestrate`). Use Python 3.11+ or Python 3.9–3.10 with `tomli` installed in its virtual environment. Rerun it after an upgrade. Add `--check` to detect missing or stale roles without writing. Open a new chat after installing or refreshing native roles. It writes regular TOML files, refreshes unmodified managed definitions and reports conflicts with local edits.

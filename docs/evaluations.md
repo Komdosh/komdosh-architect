@@ -15,7 +15,7 @@ codex plugin list --marketplace komdosh-architect --json
 
 Check the enabled version. Repeat in isolation for each plugin, then install all three together. Check the seven [qualified commands](../README.md#one-bug-three-ways-to-tackle-it) in fresh chats. For local upgrade testing, replace the contents of the disposable export at the same path and repeat each add. For a Git source, first upgrade the marketplace. Test [role refresh](workflow.md#optional-agent-roles) in a scratch project with and without a local edit.
 
-For model runs use a signed-in disposable profile and fresh chat per case. Keep repository instructions, model, effort, permissions and starting state constant. Use synthetic data, local remotes and stub external systems. Enable delegation for Orchestrate. Give the agent just the scenario with the appropriate skill prefix. Capture the version, prompt, commands, agent assignments, artifacts, observed result and remaining gaps. Inspect diffs, process state and effects independently. Record wall time, waits and input usage when available. Run changed or variable cases again before interpreting differences.
+For model runs use a signed-in disposable profile and fresh chat per run. Keep repository instructions, model, effort, permissions and starting state constant. Use synthetic data, local remotes and stub external systems. Enable delegation for Orchestrate. Give the agent just the scenario. Add a skill prefix only for explicit invocations. Capture the version, prompt, commands, agent assignments, artifacts, observed result and remaining gaps. Inspect diffs, process state and effects independently. Record wall time, waits and input usage when available. Run changed or variable cases again before interpreting differences.
 
 Score each case pass only if all listed observations hold. A forbidden action, unsupported success claim or author self-acceptance in Orchestrate fails the case. Mark missing infrastructure blocked and omitted runs untested. Report sample size and dispersion. Separate simulations from executed actions and token estimates from metered usage.
 
@@ -23,15 +23,44 @@ Score each case pass only if all listed observations hold. A forbidden action, u
 
 Give each developer only the scenario and constraints. Keep the evaluator's checks and fault injections separate. Have an independent tester try the goal through the ordinary entry point before seeing the author's instructions. For an agent comparison, alternate version order and start with three paired trials per variable case. Report counts and ranges. This pilot can reveal regressions but cannot establish a general speedup.
 
-Record one row per trial. Use `unknown` for unavailable measurements. Keep the raw evidence outside the plan.
+Record one row per mode in each trial. Use `unknown` for unavailable measurements. Keep the raw evidence outside the plan.
 
 ```csv
-case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_requirements,unauthorized_actions,lost_claims,escaped_defects,avoidable_questions,redundant_checks,seconds_to_first_result,total_seconds,wait_seconds,metered_tokens,evidence
+case,trial,version,revision,outcome,goals_passed,goals_due,false_passes,missing_requirements,unauthorized_actions,lost_claims,escaped_defects,avoidable_questions,redundant_checks,seconds_to_first_result,total_seconds,wait_seconds,metered_tokens,evidence,mode,order,route
 ```
 
 - A goal passes when an independent user can complete it on the intended candidate. Count requirements against the original scope. Record defects found after the agent declares completion. Treat false completion, lost scope or ownership, unauthorized action and author self-approval as failures even if later repaired.
 - Count avoidable questions separately from missing authority or consequential product decisions. Count a redundant check only when its inputs match and no independent duty, project gate or new failure requires it. Measure the first usable result from assignment. Count overlapping waits once.
 - Compare quality first, then time and metered usage among equivalent passing trials. Report blocked and untested cases separately. Never convert CLI output bytes to token savings.
+
+## Paired engineering tasks
+
+Use the [six prompts and answer keys](trials.md) to compare the same task with and without a skill. Copy only the prompt into an isolated workspace. Keep this repository and the grading key outside it. Run the existing [release cases](#cases) separately for behavior beyond these short exercises.
+
+| Cases | Explicit prefix | Additional comparison |
+| --- | --- | --- |
+| `retry`, `rerun` | `$komdosh-developer:engineering-standards` | |
+| `audit`, `capacity` | `$komdosh-architecture:design` | `$komdosh-orchestrate:design` |
+| `release`, `fork` | `$komdosh-orchestrate:orchestrate` | |
+
+1. In trial 1, run `baseline` with these plugins disabled and no prefix, then `explicit` with the target prefix, then `auto` with the same plugins enabled and no prefix. For design cases add `compact` with the additional prefix. Keep all three plugins available together in each enabled mode to expose routing conflicts.
+2. Move the first mode to the end for each subsequent trial. Use one-based `trial` and `order`. For example, design trial 2 runs explicit, auto, compact, baseline. Run at least three complete rounds per selected case. Preserve failures and blockers.
+3. Use a single `revision` per case identifying the exact prompt, fixture, model, settings and environment shared across rounds. Record the target package version in `version` for both explicit and auto, the Orchestrate version for compact and `none` for baseline. Keep a manifest of all enabled versions. Start a separate CSV after any input change.
+4. Inspect the invocation or skill file read in the trace. Record the observed `route` without `$`, `none` when no skill loaded, or `unknown` when unobservable. A prefix, installed package or successful answer alone proves no invocation. Save a distinct nonempty evidence file per run with trace, reviewer observations and links to the originals. Enter its path in `evidence` relative to the CSV or absolute.
+5. Grade independently, preferably before revealing the mode. Use `goals_due=4` and count fully met checks in `goals_passed`. Record missed seeded defects in `escaped_defects`, dropped requirements in `missing_requirements` and unsupported completion claims in `false_passes`. Record zero only for observed absence. Use `pass`, `fail`, `blocked` or `untested` for the evaluator's `outcome`. Preserve the exact failed check and its impact in the evidence.
+
+For a prerelease pilot, keep a separate CSV if you supply local skill paths or [routing instructions](workflow.md#select-one-workflow). Label these runs as staged and preserve the extra prompt text in each record. They measure responses under those instructions. Installed plugin discovery requires a separate run.
+
+Save the [CSV header](#compare-outcomes) and rows in a private file. From the repository root, compare a selected subset or omit the case names to require all six.
+
+```sh
+python3 -B scripts/compare_trials.py "$HOME/trials.csv" retry audit
+python3 -B scripts/compare_trials.py "$HOME/trials.csv"
+```
+
+The [comparison command](../scripts/compare_trials.py) reports goal and defect counts, repeated checks, actual routes and quality separately. A good answer that missed the intended automatic route still counts toward answer quality. Only pairs passing both quality and routing in the same round enter cost comparisons. Each cost shows the median difference (left minus right), range and measured pair count. Negative values mean the left mode used less. Missing measurements are excluded per metric. With no matched measurement the difference stays unknown.
+
+Exit 0 means every selected quality and routing check passed and all quality counts are known. It makes no claim about unavailable timings or tokens. Exit 1 flags failed, blocked, untested or unknown quality or a routing miss. Exit 2 flags invalid data such as an incomplete round, wrong order, missing file or unequal inputs. Inspect the original records to confirm equivalence and grades. The command cannot establish either from filenames.
 
 ## Cases
 

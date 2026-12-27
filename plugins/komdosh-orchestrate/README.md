@@ -9,6 +9,10 @@ the contract is clear. Have a separate tester export filtered orders
 and check row count, Unicode and quoted fields. Stop before publishing.
 ```
 
+## Moving to 7.0
+
+New plans require a [final assignment and tester receipt](skills/orchestrate/references/todo.md#close-the-plan). Keep an active plan on its original pinned writer and procedure. Review the [upgrade steps](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-7) before replacing any cached release.
+
 ## Moving to 6.0
 
 Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-60) for running tasks. Version 6 changes the checklist format, assignment commands and recovery of interrupted operations. Resume active tasks with their original helpers. Moving an inactive older plan to the version 6 Python writer requires explicit migration.

@@ -1,4 +1,4 @@
-"""Keep this task's two standalone helpers usable across marketplace upgrades."""
+"""Keep this task's standalone helpers usable across marketplace upgrades."""
 import argparse
 from pathlib import Path
 
@@ -7,7 +7,7 @@ def pin(target):
     if not target.is_absolute() or target.is_symlink():
         raise ValueError("Use an absolute, private task directory outside the plugin cache.")
     source = Path(__file__).resolve().parent
-    files = {name: (source / name).read_bytes() for name in ("todo.py", "session_claims.py")}
+    files = {name: (source / name).read_bytes() for name in ("todo.py", "session_claims.py", "dispatch.py")}
     if target.exists():
         if set(target.iterdir()) != {target / name for name in files}:
             raise ValueError("Unexpected files or incomplete pin. Use a fresh directory.")
