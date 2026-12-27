@@ -18,11 +18,12 @@ def require(condition):
         raise ValueError()
 
 
-def inspect_log(path, thread, parent):
+def inspect_log(path, thread, parent, expected=None):
     require(path.is_file() and isinstance(thread, str) and thread.strip())
-    children, spawns, calls = {}, set(), set()
+    children, started, spawns, calls = {}, set(), set(), set()
+    completed = set()
     turn = None
-    final = complete = False
+    final = False
     with path.open("rb") as stream:
         first = json.loads(stream.readline())
         require(first["type"] == "session_meta" and first["payload"]["id"] == thread
@@ -54,20 +55,31 @@ def inspect_log(path, thread, parent):
             elif row["type"] == "event_msg":
                 kind = data["type"]
                 if kind == "task_started":
-                    require(not turn and data["turn_id"])
+                    require(not turn and isinstance(data["turn_id"], str) and data["turn_id"].strip())
                     turn, final = data["turn_id"], False
                 elif kind == "task_complete":
-                    require(turn and data["turn_id"] == turn and final)
-                    turn, complete = None, True
+                    require(turn and data["turn_id"] == turn and final and turn not in completed)
+                    completed.add(turn)
+                    turn = None
                 elif kind == "item_completed":
                     require(turn and data["thread_id"] == thread)
                     item = data["item"]
                     if item["type"] == "AgentMessage":
                         final |= item["phase"] == "final_answer"
                     elif item["type"] == "SubAgentActivity":
+                        child = item["agent_thread_id"]
                         if item["kind"] == "started":
-                            require(item["id"] not in children)
-                            children[item["id"]] = item["agent_thread_id"]
+                            require(item["id"] not in started)
+                            started.add(item["id"])
+                            children.setdefault(child, set())
+                        elif item["kind"] == "completed":
+                            key = item["id"]
+                            require(isinstance(key, str) and key.startswith("subagent-completed-"))
+                            child_turn = key.removeprefix("subagent-completed-")
+                            require(child_turn.strip() and child_turn not in children[child])
+                            children[child].add(child_turn)
+                        else:
+                            require(item["kind"] == "interacted")
                     elif item["type"] == "CommandExecution":
                         require(item["command"] and isinstance(item["aggregated_output"], str))
                         if SKILL.search(json.dumps(item)) or RELATIVE.search(json.dumps(item["command"])):
@@ -79,8 +91,9 @@ def inspect_log(path, thread, parent):
             else:
                 require(row["type"] in {"turn_context", "world_state", "token_usage_record",
                                         "inter_agent_communication_metadata"})
-    require(complete and not turn and not calls and spawns <= children.keys())
-    return set(children.values())
+    require(completed and not turn and not calls and spawns <= started)
+    require(expected is None or completed == expected)
+    return children
 
 
 def check_control(file):
@@ -89,15 +102,15 @@ def check_control(file):
         control = json.loads(file.read_bytes())
         root, traces = control["root"], control["trace"]
         require(root and isinstance(traces, dict))
-        pending, seen = [(root, None)], set()
+        pending, seen = [(root, None, None)], set()
         while pending:
-            thread, parent = pending.pop()
+            thread, parent, expected = pending.pop()
             require(thread not in seen)
             seen.add(thread)
-            children = inspect_log(file.parent / traces[thread], thread, parent)
+            children = inspect_log(file.parent / traces[thread], thread, parent, expected)
             if children is None:
                 return "contaminated", root
-            pending.extend((child, thread) for child in children)
+            pending.extend((child, thread, turns) for child, turns in children.items())
         probe = file.parent / control["probe"]
         require(seen == traces.keys() and control["isolated"] is True and probe.is_file() and probe.stat().st_size)
         return "clean", root

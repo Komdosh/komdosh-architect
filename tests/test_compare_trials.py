@@ -40,7 +40,7 @@ class ComparisonTests(unittest.TestCase):
                     row.update(version="2", route=routes["compact"])
                 self.rows.append(row)
 
-    def control(self, row, *events, child=False):
+    def control(self, row, *events, child=False, completions=("subagent-completed-turn",)):
         root = Path(row["evidence"]).stem
         trace = {}
 
@@ -61,6 +61,9 @@ class ComparisonTests(unittest.TestCase):
                       ("response_item", dict(type="function_call_output", call_id="s", output="started")),
                       ("event_msg", dict(type="item_completed", thread_id=root, item=dict(
                           type="SubAgentActivity", kind="started", id="s", agent_thread_id=root + "-worker")))]
+            events.extend(("event_msg", dict(type="item_completed", thread_id=root, item=dict(
+                type="SubAgentActivity", kind="completed", id=completion, agent_thread_id=root + "-worker")))
+                          for completion in completions)
         log(root, None, events)
         manifest = self.file.parent / row["evidence"]
         (self.file.parent / "probe").write_text("Access denied")
@@ -76,6 +79,17 @@ class ComparisonTests(unittest.TestCase):
         self.assertIn("baseline pass=3/3 routed=3/3", report)
         self.assertIn("contaminated=1", report)
         self.assertIn("auto - baseline (2 matched passes)", report)
+
+    def test_child_snapshot_must_cover_every_parent_completion(self):
+        self.control(self.rows[0], child=True, completions=("subagent-completed-turn", "subagent-completed-final"))
+        self.control(self.rows[4], child=True, completions=("unsupported-turn",))
+        self.control(self.rows[8], child=True, completions=())
+        self.assertIn("unknown=3", self.compare(1, "audit"))
+        worker = self.file.parent / "audit-1-baseline-worker.jsonl"
+        first = worker.read_text()
+        second = first.split("\n", 1)[1].replace('"turn_id": "turn"', '"turn_id": "final"')
+        worker.write_text(first + second)
+        self.assertIn("clean=1 contaminated=0 unknown=2", self.compare(1, "audit"))
 
     def test_injected_mixed_or_manual_read_is_excluded(self):
         self.control(self.rows[0], ("response_item", dict(
