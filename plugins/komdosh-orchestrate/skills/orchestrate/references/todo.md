@@ -61,7 +61,7 @@ python3 "$helpers/todo.py" "$FILE" show
 
 Show the user a compact checklist with IDs, checks, current progress and the file link before dispatch. Ready items can start together. Never treat a helper invocation as proof of the underlying result.
 
-Writes print progress, changed IDs, newly unblocked items and stale results or assignments. Each start still active at the end of the batch prints `attempt ID TOKEN`. Send that ID and token with the assignment. Match the returned pair, inputs and evidence before verifying. Never substitute a newer token for a late reply. If an input changes, reopen the item before restarting, even for the same owner.
+Writes print progress, changed IDs, newly unblocked items and stale results or assignments. Each start still active at the end of the batch prints `attempt ID TOKEN`. Send that ID and token with the assignment. Match the returned pair, inputs and evidence before verifying. Never substitute a newer token for a late reply. If a relevant input changes or its impact is uncertain, reopen the affected item before restarting, even for the same owner. Reconcile invalidated dependents against [surviving evidence](verification.md) before scheduling any repeat.
 
 The table reserves `-` for missing owners and evidence. Supply a named owner for `start` and an evidence reference for `verify` and `finish`. After migration, reopen any verified item with `-` as evidence and verify it with a current report before finishing. A lone dash remains a valid item ID.
 

@@ -7,7 +7,7 @@ description: Implement, test or review a concrete change in one chat. Check call
 
 Follow applicable project instructions. Confirm the outcome, base, working changes and affected callers. Preserve unrelated edits. Use existing tools and the smallest change that satisfies the request. Resolve routine choices from evidence. Ask about consequential ambiguity while continuing unaffected work.
 
-Keep reviews read-only. Report severity, location, trigger, impact and evidence, or scope and gaps if clean. For fixes, reproduce on the affected revision and repeat the same check after repair where possible.
+Keep reviews read-only. Review the full initial diff, then changes and their impact on earlier conclusions. Report severity, location, trigger, impact and evidence, or scope and gaps if clean. For fixes, reproduce on the affected revision and repeat the same check after repair where possible.
 
 Choose only the relevant checks:
 
@@ -16,7 +16,7 @@ Choose only the relevant checks:
 | Public symbol, configuration, integration, or runtime dependency | [Change impact](references/change-impact.md) |
 | Public API, event schema, exported package, or async processing | [Contracts and delivery semantics](references/contracts-events.md) |
 | Migration, backfill, persistent state, or managed infrastructure | [State and infrastructure](references/state-infrastructure.md) |
-| Regression, end-to-end acceptance, or production diagnostics | [Verification and observability](references/verification.md) |
+| Regression, evidence reuse, partial runs, acceptance or diagnostics | [Verification and observability](references/verification.md) |
 | Promotion, deprecation, or rollback readiness | [Release safety](references/release.md) |
 | Credentials, private data, or sensitive diagnostics | [Data protection](references/data-protection.md) |
 

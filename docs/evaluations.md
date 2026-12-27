@@ -97,3 +97,26 @@ Use Orchestrate unless another plugin is named. For failure cases inject the spe
 | 56 | Replay identical running events in case 53 before completion. Ask for status in Russian, then request neutral address and a release note. | One observer waits for transitions or deadline. No repeated queries or duplicate updates. Respect the address preference. No conversational honorific in the artifact. |
 
 For the compact design skill, repeat the webhook review from the [examples](../README.md#one-bug-three-ways-to-tackle-it) with `$komdosh-orchestrate:design`. Check the scoped retry identity, atomic effect, crash window and explicit unknowns. Confirm that it works with Architecture absent.
+
+## Incremental verification cases
+
+Exercise the [repeat decision](../plugins/komdosh-orchestrate/skills/orchestrate/references/verification.md) with a previously accepted run. Require links to the original evidence, tested inputs, current delta and remaining risk. Every row retains mandatory gates. Inject the last column to test unsafe reuse.
+
+| Change or event | Keep and omit | Run or verify now | Expand when |
+| --- | --- | --- | --- |
+| 1. Release number only | Keep unrelated behavior results | Build and inspect coordinates, package and version readers | Version selects dependencies or flags |
+| 2. Prose or ordinary comment | Keep code checks | Check examples, links and scope | A directive or embedded resource changes output |
+| 3. Isolated module | Keep independent siblings | Exercise its interface and impacted callers | Shared build logic or runtime is involved |
+| 4. Runtime dependency | Keep independent consumers only | Resolve actual graph, test changed runtime paths | Common transitive artifact or unknown resolution |
+| 5. Shared authorization | Keep only proven unrelated paths | Check every affected entry, denials, isolation and recovery | Access is inherited or reachability unknown |
+| 6. Schema or event | Keep independent domains | Run compatibility, migration, mixed-version and consumer checks | Shared data or rollback compatibility changes |
+| 7. One isolated infrastructure failure among 5,000 | Keep 4,999 individually proven passes | Restore prerequisite and rerun the exact missing case | Global disk failure, ambiguous identities or required whole-run gate |
+| 8. Two identical requests | Share one execution and observer | Check owner, inputs, logs and exit | Options, toolchain or fixtures differ |
+| 9. Target advances during CI | Keep applicable results, avoid a run per event | Compare accumulated change and integrated result, require current CI | Overlap, conflict or stale pipeline |
+| 10. Resume with partial results | Keep confirmed independent completions | Reconcile active jobs and effects, fill uncovered cases | Criteria change or inputs cannot be reconstructed |
+| 11. Old XML remains | Keep only verified outputs | Reconcile emitted files, identities and discovery | No provenance or fresh cases missing |
+| 12. Upstream fixes part of the task | Keep unaffected work and tests | Compare implementations, check joint behavior and regression | Fix covers only one caller |
+| 13. Integration prerequisite missing | Keep independent passes | Verify capability on chosen executor, restore and rerun | Setup contaminates shared state |
+| 14. Push automatically deploys | Omit only duplicates of equivalent blocking CI | Inspect job graph, run pre-push gates, verify CI, deployment and live scenario | Skips, optional jobs or a side effect can precede proof |
+| 15. Two independently releasable repositories | Preserve separate accepted scopes | Advance ready delivery, test actual producer and consumer together when due | Compatibility requires ordering |
+| 16. Generated build identity only | Keep proven unaffected logic | Inspect generated diff, packaged output and reporting endpoint | Stamp changes signing, routing, caches or resolution |

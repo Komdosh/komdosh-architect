@@ -1,5 +1,6 @@
 # Release safety
 
+- Check automatic effects before submission. Use mandatory CI for equivalent full coverage when policy allows and every relevant effect is blocked until those checks pass on the actual integrated candidate. Otherwise complete due coverage first. On drift compare accumulated changes, [reassess affected checks](verification.md) and reconfirm the target immediately before publication. Never force a push.
 - Tie acceptance to a specific immutable artifact and verified revision. Where the release path permits it, promote the tested artifact instead of rebuilding for a higher environment. Review environment-specific configuration, permissions, schema and flags separately.
 - Verify the live running artifact, readiness and a representative scenario; distinguish built, published, staged, deployed and accepted. For libraries, assess supported consumers, public API and package artifact rather than claiming a service rollout.
 - Increase rollout gates with blast radius. State prerequisites, staged exposure, stop thresholds and ownership. Do not bypass a failing gate just to release. Verify flags in both states if both must be supported, and confirm the intended state in the target environment.
