@@ -122,9 +122,9 @@ class TodoTests(unittest.TestCase):
         (root / "loop").symlink_to(root / "loop")
         (root / "dir").symlink_to(root)
         (root / "sub").mkdir()
-        (root / "1:report").write_bytes(report.read_bytes())
+        (root / "opaque:ticket").write_bytes(report.read_bytes())
         os.mkfifo(root / "pipe")
-        for name in ("sub", "link", "loop", "dir/report", "sub/../report", "pipe", "1:report", report.as_uri()):
+        for name in ("sub", "link", "loop", "dir/report", "sub/../report", "pipe", "opaque:ticket", report.as_uri()):
             self.call("finish", "PASS", name, ok=False)
         os.link(report, root / "hardlink")
         self.call("finish", "PASS", "report", ok=False)
@@ -366,7 +366,7 @@ block C unavailable""")
         self.call("finish", "PASS", "https://example.org/a//b", ok=False)
         self.assign()
         self.call("finish", "PASS", "https://example.org/a/b", ok=False)
-        self.finish("local.json")
+        self.finish("2026-12-27T18:30Z.json")
         self.call("check")
 
     def test_no_op_commands_preserve_attempt_file_and_finish(self):

@@ -20,6 +20,7 @@ FINAL = "\n\nFinal: "
 PASS = "\n\nVerdict: PASS\nEvidence: "
 DIGEST = "\nSHA256: "
 MAX_REPORT = 1024 * 1024
+URI_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
 NON_TESTERS = {"root", "author", "implementer", "self", "komdosh-implementer",
                "komdosh-backend-implementer", "main", "-"}
 
@@ -147,7 +148,7 @@ def all_done(items):
 
 def evidence_id(directory, reference):
     reference = reference.strip()
-    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", reference):
+    if URI_SCHEME.match(reference):
         return reference
     path = os.path.realpath(directory / reference)
     if os.path.exists(path):
@@ -174,7 +175,7 @@ def validate_final(directory, items, verdict):
     if not verdict.assignment:  # Existing v6 PASS predates final assignments.
         return verdict
     path = directory.resolve() / verdict.file
-    require(":" not in verdict.file.partition("/")[0] and ".." not in path.parts
+    require(not URI_SCHEME.match(verdict.file) and ".." not in path.parts
             and Path(os.path.realpath(path)) == path, "Use a plain local path without links or '..'")
     info = path.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Use a regular file without hard links")
