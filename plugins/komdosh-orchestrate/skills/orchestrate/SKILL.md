@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Delegate a local fix and independent verification, coordinate multi-stage implementation and authorized delivery, or resume a delegated release check, including read-only decisions. Use directly for a separate tester, explicit orchestration or “fully autonomously implement …”. Skip single-chat fixes, setup, quoted triggers, design and code review alone.
+description: Go directly here for “fully autonomously implement …”, explicit orchestration, multi-stage implementation or a delegated fix with a separate tester. Start or resume delegated release checks, including read-only decisions. Apply workspace and local delegation limits in nested projects and linked worktrees. Skip single-chat fixes, setup, quoted triggers, design and code review alone.
 ---
 
 # Autonomous implementation
@@ -37,7 +37,9 @@ Before **each optimization trial**, including retries and handovers, [check feas
 
 For new work select the [workspace runtime or pinned defaults](references/runtime.md), then [claim the task and isolate writes](references/parallel-sessions.md#claim-the-task). Only the root manages claims. Acquire a named checkout with the task before mutation. Otherwise use isolated worktrees. Recheck base and state under ownership. Preserve unrelated work and keep write scope through final verification.
 
-Plan known changes directly. Respect explicit delegation even for a one-line fix. Otherwise the root may make a trivial edit and delegate acceptance where permitted. Keep mandatory review and QA independent of authors at every size.
+Check the target's delegation limits before assigning roles. If subagents can only retrieve cited context, the root implements and reviews. Keep independent acceptance pending until an authorized non-author can decide. A built-in fallback has the same limits.
+
+Plan known changes directly. Within those limits respect explicit delegation even for a one-line fix. Otherwise the root may make a trivial edit and delegate acceptance where permitted. Keep mandatory review and QA independent of authors at every size.
 
 On every wave, including later repairs, testing and delivery, set `fork_turns="none"` in each new spawn. Before the first wave record a [dispatch cursor](references/dispatch.md). After each wave check the actual calls and report unexpected inheritance before giving the worker further work. Inherit model settings. Send a self-contained brief with role, IDs and active attempt tokens, goal, paths, base revision, write limits, constraints, criteria, decisions, evidence links and expected return. Workers preserve concurrent edits and never redelegate. For repairs reuse the available owner with the delta, current token and failing inputs.
 

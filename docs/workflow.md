@@ -4,16 +4,18 @@
 
 ## Select one workflow
 
-Copy this rule into your user or project instructions to guide automatic selection.
+Put this rule in user instructions or another scope loaded from every project and linked worktree. A nested repository may start without its parent workspace's instructions.
 
 ```md
 Use only skills enabled in this chat. Never search for or load disabled or missing skills from disk.
+Before selecting a skill for live work, read applicable workspace and project instructions from outermost to nearest. For a linked worktree include the source checkout's workspace rules. Prefer AGENTS.override.md over AGENTS.md in the same directory.
 Honor explicit choices and dedicated review routes. Otherwise choose one entry point before reading any skill.
-- For delegated implementation with independent testing, even a small local fix, or a delegated release decision, go directly to `$komdosh-orchestrate:orchestrate`. Skip Developer.
+- Go directly to `$komdosh-orchestrate:orchestrate` for a direct “fully autonomously implement <task>” request, multi-stage implementation, a delegated fix with independent testing or a delegated release decision. Skip Developer. Quoting a trigger, setup or review alone starts no implementation.
 - For a single-chat fix, contract edit, migration, retry review or short plan to reuse results and rerun tests, use `$komdosh-developer:engineering-standards`.
 - For one trade-off or simple queue sizing, use `$komdosh-orchestrate:design`.
 - For a system audit, cross-service rollout design, ADR or complex capacity plan, use `$komdosh-architecture:design`.
 Read the selected skill once if allowed. Never load both designs for one decision.
+Check which roles are available and what the target permits each to do. Where subagents may only retrieve cited context, the root implements and judges. Keep independent acceptance pending until an authorized non-author can decide.
 For a tabletop release decision, run no commands, dispatch no agents and make no changes. Retain original superseded reports for audit only. Hold release for independent acceptance of the current attempt and a separate final verdict.
 ```
 

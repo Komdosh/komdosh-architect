@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -19,7 +20,7 @@ def session(thread):
 
 
 def header(stream):
-    record = json.loads(stream.readline())
+    record = json.loads(stream.readline(), object_pairs_hook=unique_fields)
     require(record["type"] == "session_meta" and record["payload"]["id"])
     return record["payload"]
 
@@ -27,9 +28,15 @@ def header(stream):
 def events(stream):
     for line in stream:
         require(line.endswith(b"\n"))
-        record = json.loads(line)
+        record = json.loads(line, object_pairs_hook=unique_fields)
         if record["type"] in ("response_item", "event_msg"):
-            yield record["payload"]
+            yield record["payload"], record.get("timestamp")
+
+
+def event_time(value):
+    instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    require(instant.tzinfo)
+    return instant
 
 
 def unique_fields(pairs):
@@ -38,7 +45,42 @@ def unique_fields(pairs):
     return fields
 
 
-def check_reply(parent, children, child, report):
+def last_reply(stream, thread):
+    seen = set()
+    active = completed = reply = answered = None
+    has_turn_ids = False
+    for row, timestamp in events(stream):
+        if row.get("thread_id", thread) != thread:
+            require(row["thread_id"].strip())
+            continue
+        kind = row["type"]
+        if kind == "task_started":
+            active_id = row["turn_id"]
+            require(active is None and active_id.strip() and active_id not in seen)
+            seen.add(active_id)
+            active = active_id
+            completed = reply = None
+        elif kind in {"task_complete", "turn_aborted"}:
+            require(active and row["turn_id"] == active)
+            if kind == "task_complete" and row.get("last_agent_message", reply) == reply:
+                completed = active
+            active = None
+        elif kind == "item_completed":
+            item = row["item"]
+            if item["type"] == "AgentMessage" and item["phase"] == "final_answer":
+                require(row["thread_id"] == thread)
+                # Older logs contain final answers without any turn markers.
+                if active:
+                    require(reply is None and row["turn_id"] == active)
+                has_turn_ids |= "turn_id" in row
+                reply = "".join(part.get("text", "") for part in item["content"])
+                answered = timestamp, row.get("completed_at_ms")
+                completed = None
+    require(reply)
+    return json.loads(reply, object_pairs_hook=unique_fields), completed, bool(seen) or has_turn_ids, answered
+
+
+def check_reply(parent, children, completions, followups, child, report):
     require(child.is_file())
     with child.open("rb") as stream:
         meta = header(stream)
@@ -48,16 +90,22 @@ def check_reply(parent, children, child, report):
                                                     "komdosh-implementer", "komdosh-backend-implementer",
                                                     "backend-implementer"}:
                 return False
-        reply = None
-        for row in events(stream):
-            if row.get("thread_id") == meta["id"] and row["type"] == "item_completed":
-                item = row["item"]
-                if item["type"] == "AgentMessage" and item["phase"] == "final_answer":
-                    reply = "".join(part.get("text", "") for part in item["content"])
-    require(reply and report.is_file() and report.stat().st_size <= 1048576)
+        reply, completed, framed, answered = last_reply(stream, meta["id"])
+    require(report.is_file() and report.stat().st_size <= 1048576)
     receipt = json.loads(report.read_bytes(), object_pairs_hook=unique_fields)
-    return (receipt["tester"] == meta["id"] and receipt["scope"] == "whole-task"
-            and receipt["verdict"] == "PASS" and json.loads(reply, object_pairs_hook=unique_fields) == receipt)
+    if reply != receipt or receipt["verdict"] != "PASS":
+        return False
+    require(not framed or completed)
+    if meta["id"] in completions:
+        require(completed and completed == completions[meta["id"]])
+    if meta["id"] in followups:
+        # A previous turn's completion notice may arrive after reassignment.
+        requested, delivered = map(event_time, followups[meta["id"]])
+        recorded, completed_ms = answered
+        require(requested <= delivered < event_time(recorded))
+        if completed_ms is not None:
+            require(type(completed_ms) is int and completed_ms > delivered.timestamp() * 1000)
+    return receipt["tester"] == meta["id"] and receipt["scope"] == "whole-task"
 
 
 def check(stream, opts):
@@ -75,21 +123,46 @@ def check(stream, opts):
     for name, reason in opts.allow_full:
         require(name.strip() and reason.strip() and name not in allowed)
         allowed.add(name)
-    calls, children = {}, {}
+    calls, children, completions, followups = {}, {}, {}, {}
+    seen = set()
     implicit = full = violations = 0
-    for row in events(stream):
-        if row.get("type") == "function_call" and row.get("name") == "spawn_agent":
-            calls[row["call_id"]] = row["arguments"]
-        if row.get("thread_id") != parent or row["type"] != "item_completed":
+    for row, timestamp in events(stream):
+        if row["type"] == "function_call" and row.get("name") in {"spawn_agent", "followup_task"}:
+            key = row["call_id"]
+            require(key.strip() and key not in seen)
+            seen.add(key)
+            calls[key] = row, timestamp
+        if row["type"] != "item_completed":
             continue
         item = row["item"]
-        if item["type"] != "SubAgentActivity" or item["kind"] != "started":
+        if item["type"] != "SubAgentActivity":
             continue
-        # A follow-up can restart a worker without creating a new thread.
-        if item["id"] not in calls:
+        kind, key, child = item["kind"], item["id"], item["agent_thread_id"]
+        if row["thread_id"] != parent:
+            # A copied call belongs to the thread that recorded its launch.
+            if key in calls and kind in {"started", "interacted"}:
+                copied, _ = calls.pop(key)
+                require(row["thread_id"].strip() and copied.get("thread_id", row["thread_id"]) == row["thread_id"])
+                require(kind == "started" or copied["name"] == "followup_task")
             continue
-        args = json.loads(calls.pop(item["id"]))
-        children[item["agent_thread_id"]] = args.get("agent_type")
+        require(child.strip() and child != parent)
+        if kind == "completed" and child in children:
+            require(key.startswith("subagent-completed-") and key not in seen)
+            seen.add(key)
+            completions[child] = key.removeprefix("subagent-completed-")
+            require(completions[child].strip())
+        if kind != "started" and not (kind == "interacted" and key in calls):
+            continue
+        call, requested = calls.pop(key)
+        if call["name"] == "followup_task":
+            # A follow-up can restart an existing worker without a new launch.
+            require(child in children or opts.after)
+            followups[child] = requested, timestamp
+            completions[child] = None
+            continue
+        require(kind == "started" and child not in children)
+        args = json.loads(call["arguments"], object_pairs_hook=unique_fields)
+        children[child] = args.get("agent_type")
         mode = args.get("fork_turns")
         if mode == "all":
             full += 1
@@ -101,9 +174,9 @@ def check(stream, opts):
         else:
             implicit += 1
         violations += 1
-    require(children and (not allowed or violations))
+    require(not calls and (children or followups) and (not allowed or violations))
     print(f"started={len(children)} implicit={implicit} full={full} violations={violations}")
-    if opts.reply and not check_reply(parent, children, *opts.reply):
+    if opts.reply and not check_reply(parent, children, completions, followups, *opts.reply):
         print("Final reply mismatch")
         return 1
     return int(violations != 0)
