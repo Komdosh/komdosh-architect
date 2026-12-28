@@ -15,7 +15,7 @@ For a release decision from supplied facts alone, describe the candidates, attem
 
 ## Moving to 7.0
 
-New plans require a [final assignment and tester receipt](skills/orchestrate/references/todo.md#close-the-plan). Keep an active plan on its original pinned writer and procedure. Review the [upgrade steps](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-7) before replacing any cached release.
+New plans require a [final assignment and tester receipt](skills/orchestrate/references/todo.md#close-the-plan). Keep an active plan on its original pinned writer and procedure. Reinstalling can remove older cached versions. Follow the [upgrade steps](https://github.com/Komdosh/komdosh-architect/blob/main/docs/workflow.md#upgrade-to-orchestrate-7), back up active versions outside the cache and verify their paths and contents after installation.
 
 ## Moving to 6.0
 
@@ -26,13 +26,13 @@ Follow the [upgrade procedure](https://github.com/Komdosh/komdosh-architect/blob
 - Before substantial changes the team checks whether existing features suffice and estimates costs at 10× volume. Acceptance covers material storage, network and SQL costs on comparable inputs.
 - One implementer normally owns diagnosis through a tested candidate. The team groups related errors before rebuilding and shares one observer that reports changes. Expected baseline failures and unexpected errors are recorded separately. Missing measurements stay unknown.
 - The main chat plans known changes directly. A planner investigates uncertain dependencies. The [compact design skill](skills/design/SKILL.md) can resolve one trade-off or size a single queue without starting an implementation run.
-- The main chat shows a TODO list with a check for each result. Independent items start together when capacity allows. Separate worktrees let two chats edit the same service. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains when an operation has to wait for a shared resource.
+- The main chat shows a TODO list with a check for each result. When jobs compete at equal priority, it [finishes ready outcomes first](skills/orchestrate/SKILL.md#choose-the-next-work) and checks that the whole group fits. Disjoint work continues. The [coordination guide](skills/orchestrate/references/parallel-sessions.md) explains admission and shared resources.
 - New assignments explicitly start with fresh context (`fork_turns="none"`) unless essential context cannot transfer safely and sharing history is permitted. Repairs go back to the same specialist when available. One owner shares each expensive result. [Effective inputs](skills/orchestrate/SKILL.md#share-evidence-once) determine which checks to repeat. Required CI stays bound to its candidate.
 - The tester checks the final revision. The main chat reports what passed, what failed and what remains unverified. Delivery follows your workspace rules and requires authorization.
 
 For multi-stage work the root uses the workspace runtime or the default [Markdown checklist helper](skills/orchestrate/references/todo.md) before assigning implementation. Every substantive update separates plan progress from the observed user outcome. Assignments carry attempt tokens so a late reply cannot verify a replacement assignment. Writes report progress and changed IDs. Use `show` for the whole plan. The root checks the tester's separate verdict against the final candidate and [closes the plan](skills/orchestrate/references/todo.md#close-the-plan) only after both `finish` and `check` succeed.
 
-When a stage or scope changes, the root updates one [private handoff](skills/orchestrate/references/todo.md#change-stage-or-scope) with the remaining outcomes, permissions, ownership and links to matching evidence. Running tasks keep their pinned helpers.
+When scope grows, updates distinguish the original work from additions. After 20 minutes without an accepted outcome for an active goal, the root checks the blocker and next action during the run. A healthy build keeps running. The [private handoff](skills/orchestrate/references/todo.md#change-stage-or-scope) retains timing, permissions, ownership and evidence across stage changes. Running tasks keep their pinned helpers.
 
 For a performance goal, the team [checks each proposed trial](skills/orchestrate/references/todo.md#decide-the-next-trial) against the remaining gap, useful gain and stop conditions. A trial can finish while the goal remains unmet.
 

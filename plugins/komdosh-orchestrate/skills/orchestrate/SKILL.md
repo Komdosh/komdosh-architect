@@ -59,11 +59,19 @@ For uncertain scope, shared contracts, distinct risks, required roles or deliver
 Before implementation edits or assignments create or reconcile the persistent [checklist](references/todo.md), run `show` and post IDs, observable checks, progress and link. Map the full request through acceptance and authorized delivery. Keep only the current plan in the checklist. Link evidence by ID. Never transcribe chat or command history.
 
 - Give each item a stable ID, linked criterion, achievable result and expected observation or threshold. Resolve uncertain targets by bounded measurement or owner decision. Never lower them silently.
-- Group coupled work by observable scenario. Use focused checks for intermediate outputs and a separate independent acceptance item depending on required inputs. Use priority for preferences and the queue for conflicts. Start ready work together within capacity.
+- Group coupled work by observable scenario. Use focused intermediate checks and a separate independent acceptance item for each usable result. Start acceptance as soon as its required inputs are ready. Keep joint and final gates. Track added scope separately in the same plan.
 - Use `start` for assignments and handovers. Require the issued ID and attempt token with tested inputs, evidence and new work. Reject stale replies. Reopen affected passes, assignments and dependents on relevant input change or uncertainty. Reassess coverage before restarting work. Verify only matching evidence.
 - Record changes before dependent actions or updates. Preserve issued IDs, criteria, results and checks. Retire obsolete items with reasons, link successors and redirect dependencies. Only authorized scope changes can drop requirements. Recheck coverage on scope changes. Retired items earn no credit.
 
 On a stage or scope change, reconcile each requested outcome against the end-to-end scenario before dispatch. Refresh the [compact handoff](references/todo.md#change-stage-or-scope) in place. A new stage grants no new authority and resets no ownership, attempts or pins.
+
+## Choose the next work
+
+Before each wave, collect completed results and release settled resources. Respect user priorities, deadlines, dependencies and queued owners. At equal priority give scarce capacity first to the last checks, repairs or authorized delivery of a started outcome, then to prerequisites that unblock it, then to new work. Prefer the oldest ready peer. Continue disjoint work immediately. Never postpone a required joint check to inflate the count.
+
+Under contention [check the entire group's peak demand](references/parallel-sessions.md#fit-work-to-capacity) before starting any part. Keep capacity for independent verification. After an admission failure retry only when capacity, placement or demand has demonstrably changed.
+
+On long runs track time since the last accepted outcome per active goal. At **20 minutes without acceptance**, reassess at the next event or bound the root's wait to that review point. Review immediately on repeated failure. Identify the first missing observation and [adjust the plan](../unstuck/SKILL.md) if needed. Keep healthy jobs and their observers. Record the decision and next signal in the handoff. Repeat after another 20 minutes if still open. No extra polling or background timer.
 
 ## Share evidence once
 
@@ -73,7 +81,7 @@ Batch compatible checks within project capacity. Separate admission and executio
 
 For local jobs, CI and rollouts join one shared observer per run. Prefer events or a blocking project wait. Only the observer may use bounded backoff when neither exists. Release passive workers to other ready work. A deadline triggers reconciliation, never a pass. Forward transitions, failures and completion with links and short redacted excerpts. Inspect directly on timeout, lost signal or failure. Recheck mutable state at gates.
 
-Reuse automatic private metrics for waits, timeouts, observation and independent acceptance when available. Report missing metrics as unknown, preserve measured zeros and keep required unmeasured goals unverified.
+Reuse automatic private metrics for waits, timeouts, observation and independent acceptance when available. For comparable long runs measure time to first accepted outcome and distinct accepted outcomes per elapsed hour. Separate additions and exclude invalidated passes. Report missing metrics as unknown, preserve measured zeros and keep required unmeasured goals unverified.
 
 ## Advance each deliverable
 
@@ -89,7 +97,7 @@ When speaking directly to a developer, follow their preferred form of address. A
 
 Update at milestones, material changes or blockers and roughly once a minute during sustained work unless directed otherwise. Group updates by user outcome. Keep intermediate operations in the evidence. For unchanged waits name the pending signal then report changes. In substantive updates and at closure report two results separately.
 
-- **Plan** — give the helper effort percentage and verified count. Explain weighting or changed estimates briefly.
+- **Plan** — give the helper effort percentage and verified count. Explain weighting or changed estimates briefly. After scope growth show original and added verified counts separately. If acceptance stalls, give the last acceptance time, newly proven subchecks, remaining blocker and next check. Keep partial results outside the numerator.
 - **Goal** — for each outcome report what the user can do or the measured result against the target, with evidence and the remaining gap or missing check. For numeric goals give baseline, current value, target, units and comparable conditions. Mark each goal met, unmet or unverified. A completed experiment can leave the goal open. Keep required acceptance and delivery in scope.
 
 ## Resume and close

@@ -36,6 +36,23 @@ After initial delivery, ordinary sessions, authentication, temporary grants, pre
 
 Keep durable managed configuration under GitOps. Initial capability, durable policy or infrastructure, migrations and explicit operational procedures can require delivery. Never drive sessions through releases or bypass controls with patches, database edits, Terraform or drift. If a control prevents routine use, identify the missing capability, implement supported behavior within authority or isolate the precise owner decision.
 
+## Fit work to capacity
+
+Use the project admission mechanism. Deduct safety margins from total capacity, then deduct current usage and outstanding reservations once to get free capacity. Count the simultaneous peak of all processes that must coexist. Use consistent units per pool, such as memory, devices or build slots. Verify every required pool before starting. Never hold a partial set while waiting. If capacity is unknown, check it or use the owner's conservative admission path. A free agent slot alone proves nothing about build capacity.
+
+For obvious choices use the [dispatch order](../SKILL.md#choose-the-next-work) directly. For competing groups use the read-only [next_wave.py](../scripts/next_wave.py) from the trusted skill directory when useful. Supply only eligible jobs in **one** pool at the same priority and urgency, oldest first within each class. Use a short label and positive whole units per group. Round demand up and available capacity down. For the goal under review, use Unix seconds at the latest of its start, last valid acceptance and last reassessment. Keep the actual acceptance time separate.
+
+```sh
+python3 scripts/next_wave.py --capacity 3 --free 2 --since "$since" \
+  --finish QA 3 --unblock API 1 --new EXPORT 1
+```
+
+Here QA needs all three slots. With two free, defer the group and work elsewhere. With three free, run QA first. The command only suggests an order. It never grants permission, starts jobs, changes claims or verifies results. Invalid inputs exit 2. Follow the same rules directly if unavailable.
+
+- If `review` is true, reassess before dispatch. Refresh inputs on any change. Respect existing FIFO tickets, required checks and actual admission at launch.
+- `fit` lists candidates. `wait` protects the next feasible group from starvation. Use spare capacity only for work proven to finish without delaying that group. Disjoint pools continue independently.
+- `oversize` exceeds total usable capacity even when idle. Find a permitted larger executor or an equivalent test setup that preserves the required overlap. If neither exists, report the exact constraint. Repeating an unchanged request or extending a timeout cannot supply capacity.
+
 ## Coordinate delivery
 
 Use the same helper and registry. Never edit SQLite directly. Keep native locks and protected branch controls. Older clients may ignore the queue. Before switching versions, reconcile outstanding runs and waiting processes. A run started with 5.6 or earlier looks like an ordinary claim. New runs appear to older clients as separate owners.

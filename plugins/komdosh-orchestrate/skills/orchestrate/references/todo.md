@@ -15,8 +15,13 @@ For long or multi-stage work, refresh one short private checkpoint outside the p
 | Run | Existing plan and task key, absolute pinned writer and claims paths, registry, owner, retained keys, active attempts via `show`, outstanding jobs and uncertain effects |
 | Inputs | Checkout, base and candidate per repository, dirty and new inputs, original evidence links, what changed and which checks remain valid |
 | Next | Remaining outcome IDs, first missing observation, owner, blocker or next check and expected result |
+| Long runs | Original scope and additions by ID or range. Per active goal keep the start, last valid acceptance, last reassessment and next signal with times. Retain the last failed admission condition until it changes. |
 
 Check the full request against surviving coverage. Keep independent passes with matching inputs. Reopen stale dependents and add missing checks through the original writer. A handoff alone never transfers claims, migrates a plan or approves delivery. On resume verify these facts read-only before acting.
+
+Keep the original scope boundary across handoffs. Assign each live ID to one group. When replacing an item, carry its scope to its successors and explain the denominator change. Separate new requirements from repairs needed for the original outcome. Keep both in the final verdict. Do not split unfinished work just to claim progress.
+
+Use the time of a verified outcome on the required candidate. Test volume, assignments, scope changes, reopened work and unrelated completions do not reset that clock. On invalidation use the previous surviving acceptance or the goal's start. If timing is unknown, reconcile once now and record the review time. An approaching review only bounds the observer wait. Leave job deadlines and authorization windows intact.
 
 ## Decide the next trial
 
@@ -61,7 +66,7 @@ PLAN
 python3 "$helpers/todo.py" "$FILE" show
 ```
 
-Show the user a compact checklist with IDs, checks, current progress and the file link before dispatch. Ready items can start together. Never treat a helper invocation as proof of the underlying result.
+Show the user a compact checklist with IDs, checks, current progress and the file link before dispatch. [Choose ready work within capacity](../SKILL.md#choose-the-next-work). Never treat a helper invocation as proof of the underlying result.
 
 Writes print progress, changed IDs, newly unblocked items and stale results or assignments. Each start still active at the end of the batch prints `attempt ID TOKEN`. Send that ID and token with the assignment. Match the returned pair, inputs and evidence before verifying. Never substitute a newer token for a late reply. If a relevant input changes or its impact is uncertain, reopen the affected item before restarting, even for the same owner. Reconcile invalidated dependents against [surviving evidence](verification.md) before scheduling any repeat.
 
