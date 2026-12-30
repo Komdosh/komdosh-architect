@@ -41,10 +41,12 @@ class DispatchTests(unittest.TestCase):
                    call_id=call_id, arguments=json.dumps(dict(target="tester", message="private")))
         self.activity(call_id, kind, "tester", timestamp="2026-01-01T10:00:02.206Z")
 
-    def check(self, *args, exit_code=0):
+    def check(self, *args, exit_code=0, error=None):
         proc = subprocess.run([sys.executable, SCRIPT, self.root, *args], text=True, capture_output=True)
         self.assertNotIn("private", proc.stdout + proc.stderr)
         self.assertEqual(proc.returncode, exit_code, proc.stderr + proc.stdout)
+        if error:
+            self.assertIn(error, proc.stderr)
         return proc.stdout.strip()
 
     def test_later_missing_argument_and_scoped_resume(self):
@@ -56,6 +58,13 @@ class DispatchTests(unittest.TestCase):
         self.check(exit_code=1)
         self.check("--after", cursor, exit_code=1)
         self.check("--after", str(self.root.stat().st_size), exit_code=2)
+
+    def test_message_only_is_not_a_wave(self):
+        self.spawn("owner", "none")
+        cursor = self.check("--mark")
+        self.event(self.root, "response_item", type="function_call", name="send_message",
+                   call_id="private", arguments="private")
+        self.check("--after", cursor, exit_code=2, error="No matching spawn_agent or followup_task")
 
     def test_explicit_exception_only(self):
         self.spawn("design", "all")
@@ -69,11 +78,17 @@ class DispatchTests(unittest.TestCase):
         self.spawn("owner", "none")
         self.event(self.root, "response_item", type="function_call", name="spawn_agent",
                    call_id="new", arguments=json.dumps(dict(fork_turns="none")))
-        self.check(exit_code=2)
+        self.check(exit_code=2, error="Unmatched calls (spawn_agent=1, followup_task=0)")
         self.activity("new", "started", "tester")
         self.assertIn("started=2", self.check())
         self.activity("new", "started", "tester")
         self.check(exit_code=2)
+
+    def test_unmatched_calls_without_launch_or_delivery(self):
+        for name in ("spawn_agent", "followup_task"):
+            self.event(self.root, "response_item", type="function_call", name=name,
+                       call_id="private-" + name, arguments=json.dumps(dict(message="private")))
+        self.check(exit_code=2, error="Unmatched calls (spawn_agent=1, followup_task=1)")
 
     def test_unknown_start_duplicate_call_or_child(self):
         self.spawn("owner", "none")
@@ -89,10 +104,10 @@ class DispatchTests(unittest.TestCase):
         self.activity("new", "started", "owner")
         self.check(exit_code=2)
 
-    def prepare_tester(self):
+    def prepare_tester(self, parent="root"):
         self.spawn("tester", "none")
         self.child = self.root.with_name("child.jsonl")
-        self.event(self.child, "session_meta", id="tester", parent_thread_id="root")
+        self.event(self.child, "session_meta", id="tester", parent_thread_id=parent)
         report = self.root.with_name("receipt.json")
         self.receipt = dict(verdict="PASS", scope="whole-task", tester="tester", attempt="a"*32,
                             candidate="revision", stage="local", evidence="private")
@@ -107,6 +122,13 @@ class DispatchTests(unittest.TestCase):
         self.event(self.child, "event_msg", timestamp=timestamp, type="item_completed",
                    thread_id="tester", turn_id=turn_id, **timing,
                    item=dict(type="AgentMessage", phase="final_answer", content=[dict(text=text)]))
+
+    def test_wrong_tester_parent(self):
+        args = self.prepare_tester(parent="private")
+        self.turn("task_started", "one")
+        self.final("one")
+        self.turn("task_complete", "one")
+        self.check(*args, exit_code=2, error="Tester log parent does not match this root")
 
     def test_followup_and_parent_completion(self):
         args = self.prepare_tester()
@@ -124,7 +146,7 @@ class DispatchTests(unittest.TestCase):
         self.turn("task_complete", "two")
         self.activity("subagent-completed-two", "completed", "tester")
         self.assertIn("started=1", self.check(*args))
-        self.check("--after", cursor, *args, exit_code=2)
+        self.check("--after", cursor, *args, exit_code=2, error="No matching tester launch in this range")
         self.followup("third", "started")
         self.assertIn("started=1", self.check())
         self.turn("task_started", "three")
@@ -255,4 +277,4 @@ class DispatchTests(unittest.TestCase):
         self.spawn("tester", "none")
         with self.root.open("a") as log:
             log.write('{"private":')
-        self.check(exit_code=2)
+        self.check(exit_code=2, error="Incomplete or unsupported evidence")

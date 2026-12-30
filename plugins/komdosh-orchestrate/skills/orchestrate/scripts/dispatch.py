@@ -7,6 +7,10 @@ from pathlib import Path
 from uuid import UUID
 
 
+class DispatchError(ValueError):
+    """Safe to display. Never include log contents or underlying exception text."""
+
+
 def require(value):
     if not value:
         raise ValueError()
@@ -84,7 +88,11 @@ def check_reply(parent, children, completions, followups, child, report):
     require(child.is_file())
     with child.open("rb") as stream:
         meta = header(stream)
-        require(meta["parent_thread_id"] == parent and meta["id"] in children)
+        if meta["parent_thread_id"] != parent:
+            raise DispatchError("Tester log parent does not match this root. Check the root and tester logs.")
+        if meta["id"] not in children:
+            raise DispatchError("No matching tester launch in this range. Check --after against the saved "
+                                "mark before this tester's first launch.")
         for role in (children[meta["id"]], meta.get("agent_role")):
             if role and role.casefold().strip() in {"root", "author", "implementer", "self", "main",
                                                     "komdosh-implementer", "komdosh-backend-implementer",
@@ -174,7 +182,14 @@ def check(stream, opts):
         else:
             implicit += 1
         violations += 1
-    require(not calls and (children or followups) and (not allowed or violations))
+    if calls:
+        spawns = sum(row["name"] == "spawn_agent" for row, _ in calls.values())
+        raise DispatchError(f"Unmatched calls (spawn_agent={spawns}, followup_task={len(calls) - spawns}). "
+                            "Check launch, delivery and effects before retrying.")
+    if not (children or followups):
+        raise DispatchError("No matching spawn_agent or followup_task in this range. "
+                            "Check the root log and the --after mark saved before dispatch.")
+    require(not allowed or violations)
     print(f"started={len(children)} implicit={implicit} full={full} violations={violations}")
     if opts.reply and not check_reply(parent, children, completions, followups, *opts.reply):
         print("Final reply mismatch")
@@ -196,6 +211,8 @@ def main():
         require(log.is_file())
         with log.open("rb") as stream:
             return check(stream, opts)
+    except DispatchError as error:
+        parser.error(str(error))
     except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError):
         parser.error("Incomplete or unsupported evidence. Inspect the original local records.")
 

@@ -1,6 +1,6 @@
 {
   "name": "komdosh-orchestrate",
-  "version": "7.2.0",
+  "version": "7.2.1",
   "description": "Delegate a small local fix or coordinate multi-stage work through independent testing and authorized delivery.",
   "author": {
     "name": "Architecture Tools"
